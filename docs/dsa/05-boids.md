@@ -1,5 +1,7 @@
 # Boids Flocking
 
+> Presentation notes for this concept: [docs/presentation/12_BOIDS.md](../presentation/12_BOIDS.md). These notes were written for Phase 01 and describe The Forgotten Sky: type `world sky` first. `show <concept>` shows one concept alone; `inspect <concept>` adds it to what is already shown. `demo` with no argument still restores seed 829104; `demo <concept>` opens a laboratory where one exists. Boids is offered only by the sky.
+
 ## What you see in the terminal
 
 A flock of birds (`v`, `^`, `-` as the wings beat) crossing the sky. They gather into groups, turn together, split around the floating islands and re-form. No bird is a leader and no path is scripted.

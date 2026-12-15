@@ -1,5 +1,7 @@
 # Recursion (Midpoint Displacement)
 
+> Presentation notes for this concept: [docs/presentation/03_TREE_RECURSION.md](../presentation/03_TREE_RECURSION.md). These notes were written for Phase 01 and describe The Forgotten Sky: type `world sky` first. `show <concept>` shows one concept alone; `inspect <concept>` adds it to what is already shown. `demo` with no argument still restores seed 829104; `demo <concept>` opens a laboratory where one exists. `demo recursion` opens a laboratory that shows one more recursion depth per `lab step`. The Silent Forest has its own recursion (`RecursiveTree.grow`), described in the presentation file.
+
 ## What you see in the terminal
 
 The three mountain silhouettes behind the lake: far, mid and near. Every ridge line is the output of one recursive function. No heights are stored in the source code.

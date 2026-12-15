@@ -179,6 +179,12 @@ public final class Inspector {
         return labRunning;
     }
 
+    /** True when a lab is open and its algorithm has run to the end. */
+    public boolean labFinished() {
+        Lab lab = activeLab();
+        return lab != null && lab.finished();
+    }
+
     public double labRate() {
         return labRate;
     }

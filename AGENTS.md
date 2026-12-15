@@ -31,7 +31,7 @@ Windows, from the project root:
 
 ```
 build.bat          compile engine and tests, package lucid.jar
-test.bat           run the test suite (114 tests, headless, under a minute)
+test.bat           run the test suite (115 tests, headless, under a minute)
 run.bat            start LUCID (sets the console to UTF-8)
 ```
 

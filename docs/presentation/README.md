@@ -82,7 +82,7 @@ Controls:
 
 Three things to know before using the walk live:
 
-- **Enter does not always advance.** A bare Enter is handled in `CommandProcessor.enter` in this order: if a laboratory is open and not running, Enter performs one lab step; else if the dream is paused, Enter steps one frame; else if the walk is active, Enter goes to the next stop. Stops 6, 12, 13, 14, 15 and 18 open a laboratory. While that laboratory is still running, Enter advances the walk. Once it has finished or you have paused it, Enter steps the laboratory instead. Type `presentation next` (or `lab off`, then Enter) to move on.
+- **What Enter does.** A bare Enter is handled in `CommandProcessor.enter`, in this order. During the walk, if a laboratory has finished, Enter closes it and goes to the next stop. Otherwise, if a laboratory is open and paused, Enter performs one lab step. If the dream is paused, Enter steps one frame. Otherwise Enter goes to the next stop. Stops 6, 12, 13, 14, 15 and 18 open a laboratory, so pausing one there lets you step it by hand with Enter. `presentation next` always moves on.
 - **You can type anything between stops.** The walk only remembers its index. Typing `demo` with no argument or `seed`, `regenerate`, `reset` rebuilds the universe; `demo` with no argument also ends the walk.
 - **Going back does not undo travel.** `presentation back` re-runs the previous stop's commands in whatever dream you are in. If that stop expects another dream, its commands may be refused.
 

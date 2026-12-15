@@ -1,5 +1,7 @@
 # Scene Tree (n-ary tree)
 
+> Presentation notes for this concept: [docs/presentation/03_TREE_RECURSION.md](../presentation/03_TREE_RECURSION.md). These notes were written for Phase 01 and describe The Forgotten Sky: type `world sky` first. `show <concept>` shows one concept alone; `inspect <concept>` adds it to what is already shown. `demo` with no argument still restores seed 829104; `demo <concept>` opens a laboratory where one exists. The Silent Forest has a second tree structure, `BranchNode`, built by `RecursiveTree`; in the forest `show tree` opens that one. It is described in the presentation file.
+
 ## What you see in the terminal
 
 The floating islands and everything built on them: rock, temple, columns, pediment, arches, walls, the portal ring, and chains ending in lanterns.

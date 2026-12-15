@@ -66,6 +66,7 @@ public final class UniverseTests {
 
         t.section("Presentation and presets");
         t.test("presentation walks every stop without an error", UniverseTests::presentationWalk);
+        t.test("in a presentation, Enter moves on once a lab has finished", UniverseTests::presentationEnterAfterLab);
         t.test("quality presets change the workload, not the dream", UniverseTests::qualityPresets);
         t.test("new commands reject bad input with a message", UniverseTests::invalidCommands);
 
@@ -591,6 +592,26 @@ public final class UniverseTests {
     }
 
     // ------------------------------------------------- presentation, presets
+
+    private static void presentationEnterAfterLab() {
+        Engine e = Engine.headless(5, 120, 30, "sky");
+        e.command("presentation start");
+        Presentation p = e.presentation();
+        int labStop = -1;
+        while (p.index() + 1 < p.size()) {
+            e.command("");
+            if (e.inspector().labActive()) {
+                labStop = p.index();
+                break;
+            }
+        }
+        check(labStop >= 0, "the walk opens a lab");
+        e.command("lab step 100000");
+        check(e.inspector().labFinished(), "the lab ran to the end");
+        e.command("");
+        equal(labStop + 1, p.index(), "Enter alone moved to the next stop");
+        check(!e.inspector().labActive(), "and closed the finished lab");
+    }
 
     private static void presentationWalk() {
         Engine e = Engine.headless(5, 120, 30, "forest");

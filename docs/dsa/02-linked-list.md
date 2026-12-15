@@ -1,5 +1,7 @@
 # Linked List
 
+> Presentation notes for this concept: [docs/presentation/02_LINKED_LIST.md](../presentation/02_LINKED_LIST.md). These notes were written for Phase 01 and describe The Forgotten Sky: type `world sky` first. `show <concept>` shows one concept alone; `inspect <concept>` adds it to what is already shown. `demo` with no argument still restores seed 829104; `demo <concept>` opens a laboratory where one exists. The same list class carries the particles of the forest and the void.
+
 ## What you see in the terminal
 
 Every drifting mote of light is a node in one linked list: stardust in the sky, dust near the lake, fireflies around the islands, meteors and their trails, portal sparks, and the soft fog patches along the horizon.
@@ -13,10 +15,10 @@ With `inspect particles` the first six on-screen nodes are numbered `1` to `6` i
 | Class | File | Relevant members |
 |---|---|---|
 | `ParticleList` | `src/lucid/structures/ParticleList.java` | `Node` (`particle`, `next`); `head`, `tail`, `size`; `addLast`, `addFirst`, `removeAfter`, `removeFirst`, `removeIf`, `forEach`, `clear`; private `obtainNode`, `recycle`; counters `insertions`, `removals`, `freeNodes` |
-| `ParticleSystem` | `src/lucid/particles/ParticleSystem.java` | `list`, `MAX_PARTICLES = 640`; `spawn`, `update`, `count`, `rejected`, `pooled` |
+| `ParticleSystem` | `src/lucid/particles/ParticleSystem.java` | `list`; constructor `ParticleSystem(int capacity)`, `capacity()`, default `MAX_PARTICLES = 640`; `spawn`, `update`, `count`, `rejected`, `pooled` |
 | `Particle` | `src/lucid/particles/Particle.java` | `expired()`, `label()` |
-| `ParticleType` | `src/lucid/particles/ParticleType.java` | `FIREFLY`, `STARDUST`, `DUST`, `METEOR`, `METEOR_TRAIL`, `FOG`, `PORTAL_SPARK` |
-| `ParticleListInspector` | `src/lucid/inspector/ParticleListInspector.java` | `annotate`, `describe` |
+| `ParticleType` | `src/lucid/particles/ParticleType.java` | `FIREFLY`, `STARDUST`, `DUST`, `METEOR`, `METEOR_TRAIL`, `FOG`, `PORTAL_SPARK`, `FREE`, `EMBER` |
+| `ParticleListInspector` | `src/lucid/inspector/ParticleListInspector.java` | `annotate`, `describe`. It takes a `DreamWorld` and reads `world.particles()`, so the same class serves all three dreams. |
 
 The list is also walked by `ForgottenSkyPainter.paintParticles` (drawing) and `ForgottenSky.stateHash` (determinism check).
 
@@ -107,7 +109,7 @@ There are two levels of reuse. `ParticleList` recycles `Node` objects through it
 
 Meteors create trail particles while the list is being walked. Those spawns are not inserted during the walk. They are recorded in `pendingTrail` and appended with `spawn` after the loop ends.
 
-The population is bounded. `spawn` refuses to add a particle once `list.size() >= MAX_PARTICLES` and counts the refusal in `rejected`.
+The population is bounded. `spawn` refuses to add a particle once `list.size() >= capacity` and counts the refusal in `rejected`. The capacity is set per dream in the constructor: the sky and the void use `quality.scaled(ParticleSystem.MAX_PARTICLES, 200)`, which is 640 at `balanced` quality; the forest sizes it from its firefly target.
 
 ## Complexity
 
@@ -124,7 +126,7 @@ n = live particles.
 | `forEach`, `clear` | O(n) | O(1) | Every node is visited once. |
 | `size`, `isEmpty` | O(1) | O(1) | `size` is a counter, not a count of nodes. |
 | Access by index | O(n) | - | Not provided; the engine never needs it. |
-| Storage | - | O(n) | One node per live particle plus the spare nodes on the free list. A node is only allocated when the free list is empty, so the number of nodes ever allocated equals the peak population, which is at most 640. |
+| Storage | - | O(n) | One node per live particle plus the spare nodes on the free list. A node is only allocated when the free list is empty, so the number of nodes ever allocated equals the peak population, which is at most the system's capacity (640 in the sky at `balanced` quality). |
 
 ## Why this structure here
 
@@ -170,7 +172,7 @@ n = live particles.
    No. `ParticleList` and its `Node` are hand-written. The only library collection in the particle code is the `ArrayDeque` in `ParticleSystem` that pools dead `Particle` objects.
 
 8. **How do you know memory stays bounded?**
-   `spawn` refuses new particles at `MAX_PARTICLES` (640) and counts the refusals. Nodes and particles are both recycled, so allocation stops once the peak population has been reached.
+   `spawn` refuses new particles at the system's capacity (640 in the sky at `balanced` quality) and counts the refusals. Nodes and particles are both recycled, so allocation stops once the peak population has been reached.
 
 ## Tested by
 

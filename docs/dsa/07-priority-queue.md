@@ -1,5 +1,7 @@
 # Priority Queue (Binary Min-Heap)
 
+> Presentation notes for this concept: [docs/presentation/07_PRIORITY_QUEUE.md](../presentation/07_PRIORITY_QUEUE.md). These notes were written for Phase 01 and describe The Forgotten Sky: type `world sky` first. `show <concept>` shows one concept alone; `inspect <concept>` adds it to what is already shown. `demo` with no argument still restores seed 829104; `demo <concept>` opens a laboratory where one exists. `demo events` opens a laboratory that pops a private copy of the heap one event per `lab step`. The forest and the void use the same heap with their own event kinds.
+
 ## What you see in the terminal
 
 The dream changes by itself. A meteor shower crosses the sky, the fog thickens or clears, the wind turns, the portal wakes and throws sparks, the moonlight brightens or dims. Nobody presses a key for these. Each one is an event waiting in a priority queue ordered by the simulation time at which it is due.
@@ -12,10 +14,11 @@ With `inspect events` a label points at the place where the next event will happ
 |---|---|---|
 | `BinaryMinHeap<T extends Comparable<T>>` | `src/lucid/structures/BinaryMinHeap.java` | `push`, `peek`, `pop`, private `siftUp`, `siftDown`, `swap`; `get(index)`, `size`, `clear`, `sortedSnapshot`, `isValidHeap`, counters `pushes`, `pops` |
 | `EventScheduler` | `src/lucid/events/EventScheduler.java` | `schedule`, `pollDue`, `peek`, `size`, `executed`, `heapSlot`, `upcoming` |
-| `WorldEvent` | `src/lucid/events/WorldEvent.java` | `time`, `type`, `sequence`, `magnitude`, `recurring`; `compareTo` |
+| `WorldEvent` | `src/lucid/events/WorldEvent.java` | `time`, `type` (an `EventKind`), `sequence`, `magnitude`, `recurring`; `compareTo` |
+| `EventKind` | `src/lucid/events/EventKind.java` | Interface for event kinds: `command()`, `description()`. Implemented by the enums `EventType` (sky), `ForestEvent` and `VoidEvent`. |
 | `EventType` | `src/lucid/events/EventType.java` | `METEOR_SHOWER`, `FOG_SHIFT`, `WIND_CHANGE`, `PORTAL_PULSE`, `LIGHT_TRANSITION`; `fromCommand` |
 | `ForgottenSky` | `src/lucid/world/ForgottenSky.java` | the drain loop in `update`; private `execute`; `triggerEvent`; `recentEvents` |
-| `EventQueueInspector` | `src/lucid/inspector/EventQueueInspector.java` | `annotate`, `describe` |
+| `EventQueueInspector` | `src/lucid/inspector/EventQueueInspector.java` | `annotate`, `describe`, `lab`. It takes a `DreamWorld` and reads `world.events()`, so the same class serves all three dreams. |
 
 ## Presentation-ready code
 

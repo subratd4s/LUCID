@@ -217,7 +217,7 @@ dream back
 inspect off
 ```
 
-- `show graph` prints `Vertices 3   edges 3   (adjacency lists)` and one line per vertex with its neighbours: `●` here, `○` visited, `·` unknown, a neighbour in brackets is sealed.
+- `show graph` prints `Vertices 3   edges 3   (adjacency lists)` and one line per vertex with its neighbours: `●` here, `○` visited, `·` unknown, a neighbour in parentheses is sealed.
 - `portal list` lists this dream's portals, for example `portals: moon gate -> forest   rift -> void (sealed)` in the sky (the names come from each dream's `Gate` objects).
 - `dream route void` replies `BFS route: sky -> forest -> void  (2 portals)` and the panel shows it under `Last route`.
 - `demo graph` steps a BFS from the current dream to the dream that is the most portals away. After `lab reset`, each `lab step` is one dequeue. The panel shows `Expanded`, `Queue` and `Route`; the status line shows the queue, for example `queue [forest]`.
@@ -229,7 +229,7 @@ inspect off
 
 ## 14. A short classroom explanation
 
-"The three dreams form a graph. Each dream is a vertex and each portal is an edge. I store it as adjacency lists: for every dream, a linked list of the dreams it connects to. This panel is that structure printed out. One edge, sky to void, exists but is locked, shown in brackets. When I ask for the route to the void, a breadth-first search walks these lists, skips the locked edge, and finds sky, forest, void: two portals. This graph has only three vertices, so the search is over in two steps. To see BFS do real work, I go to the forest, where the floor is a graph with a vertex for every cell."
+"The three dreams form a graph. Each dream is a vertex and each portal is an edge. I store it as adjacency lists: for every dream, a linked list of the dreams it connects to. This panel is that structure printed out. One edge, sky to void, exists but is locked, shown in parentheses. When I ask for the route to the void, a breadth-first search walks these lists, skips the locked edge, and finds sky, forest, void: two portals. This graph has only three vertices, so the search is over in two steps. To see BFS do real work, I go to the forest, where the floor is a graph with a vertex for every cell."
 
 ## 15. Likely viva questions and answers
 

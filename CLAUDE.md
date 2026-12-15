@@ -12,7 +12,7 @@ The shell is Windows. From the project root:
 
 ```
 build.bat      compile everything, package lucid.jar
-test.bat       run the 114 tests
+test.bat       run the 115 tests
 run.bat        launch (interactive; needs a real terminal)
 ```
 

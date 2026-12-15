@@ -123,7 +123,7 @@ Concepts: `matrix`, `particles`, `tree`, `recursion`, `boids`, `spatial`, `event
 Verified by running it:
 
 - `build.bat` compiles with `-Xlint:all` and no warnings.
-- `test.bat`: 114 tests pass (36 engine and sky, 24 universe, 26 forest, 28 void).
+- `test.bat`: 115 tests pass (36 engine and sky, 25 universe, 26 forest, 28 void).
 - Headless runs of each dream at 120x30 for 900 steps, at all three quality presets.
 - A real terminal (the Claude desktop app's terminal panel, 120x30): each dream and one transition held 30.0 fps and the terminal was restored on exit.
 - Colour snapshots of all three dreams, every inspector, the laboratories and a transition were looked at.

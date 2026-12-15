@@ -60,7 +60,7 @@ Both phases are implemented.
 | Inspector: annotation, detail and laboratory levels | Done, tested |
 | Presentation mode | Done, tested headlessly; not walked by hand in a terminal |
 | `docs/presentation/` with source references | Done |
-| Tests pass | 114 of 114 |
+| Tests pass | 115 of 115 |
 | Stable in a real terminal | 30.0 fps in the development terminal for each dream; see limitations |
 | Hand-typed input verified | **Not done.** Agents can only pipe input. |
 | Documentation matches the code | Done at the end of Phase 02 |

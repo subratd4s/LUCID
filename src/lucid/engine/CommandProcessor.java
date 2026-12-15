@@ -58,8 +58,8 @@ public final class CommandProcessor {
         "lab speed <n>         operations per second (0.5-2000)",
         "lab off               close the lab",
         "",
-        "~The lab runs the same class the dream uses, on its own",
-        "~copy of the data, so the dream itself is not disturbed.",
+        "~The lab steps the dream's real algorithm (or replays its",
+        "~recorded calls) on its own copy, so the dream is not disturbed.",
         "",
         "#Labs",
         "sky     recursion  events  graph",
@@ -200,6 +200,11 @@ public final class CommandProcessor {
 
     /** What a bare Enter does depends on what is on stage. */
     private String enter(Simulation sim, Inspector inspector) {
+        // In a presentation a finished lab has done its job: Enter moves on to the next stop.
+        if (engine.presentation().active() && inspector.labFinished()) {
+            inspector.labOff();
+            return engine.presentation().next();
+        }
         if (inspector.labActive() && !inspector.labRunning()) {
             return inspector.labStep(1);
         }

@@ -93,6 +93,6 @@ None found that justified a rewrite. The engine was extended, not rewritten: the
 Written at the end of Phase 02.
 
 - Every finding marked for action above was acted on. T1 and T2 remain open and are listed in [ROADMAP.md](ROADMAP.md).
-- Phase 01's 36 tests still pass inside the suite of 114. One was changed: the inspector test now asks each dream only for the concepts it offers, and checks that asking the sky for `bfs` names The Silent Forest.
+- Phase 01's 36 tests still pass inside the suite of 115. One was changed: the inspector test now asks each dream only for the concepts it offers, and checks that asking the sky for `bfs` names The Silent Forest.
 - One more change to Phase 01 code was made during integration: the sky's spatial-hash inspector no longer appears in the overview (it is still available with `inspect spatial`), so the overview stays at seven labels now that the dream graph has one.
 - Measured after Phase 02, sky at 120x28: simulate 0.063 ms per step, paint 0.673 ms, diff 0.116 ms. The engine changes did not slow it.

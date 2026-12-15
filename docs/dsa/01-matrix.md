@@ -1,5 +1,7 @@
 # 2D Arrays / Matrices
 
+> Presentation notes for this concept, covering all three dreams: [docs/presentation/01_MATRIX.md](../presentation/01_MATRIX.md). These notes were written for Phase 01 and describe The Forgotten Sky: type `world sky` first. `show <concept>` shows one concept alone; `inspect <concept>` adds it to what is already shown. `demo` with no argument still restores seed 829104; `demo <concept>` opens a laboratory where one exists. The forest and the void have their own matrix inspectors (the navigation grid and the disc's density matrix); they are described in the presentation file.
+
 ## What you see in the terminal
 
 Everything. The picture on screen is a set of 2D arrays indexed `[row][column]`, one element per terminal cell.
