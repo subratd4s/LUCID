@@ -49,6 +49,31 @@ public final class DreamStackInspector implements ConceptInspector {
     }
 
     @Override
+    public boolean explain(List<String> lines) {
+        IntStack history = universe.history;
+        lines.add("#DREAM STACK  ->  the way back");
+        if (history.isEmpty()) {
+            lines.add("The history stack is empty: this is the dream you started in, so 'dream back' has nowhere "
+                + "to go.");
+            lines.add("Entering a portal will push " + Worlds.title(universe.currentId()) + " onto it.");
+        } else {
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < history.size(); i++) {
+                sb.append(i == 0 ? "" : " | ").append(Worlds.shortName(universe.graph.id(history.get(i))));
+            }
+            String top = Worlds.title(universe.graph.id(history.peek()));
+            lines.add("Stack, bottom to top: " + sb + "  (" + history.size() + " entr"
+                + (history.size() == 1 ? "y" : "ies") + ").");
+            lines.add("This portal leads back to the top entry, " + top + ". 'dream back' pops it in O(1) and "
+                + "travels there.");
+            lines.add("That dream was not updated while it waited on the stack, so it resumes exactly where you "
+                + "left it.");
+        }
+        lines.add("~Last in, first out: you go back in the reverse order you came.");
+        return true;
+    }
+
+    @Override
     public void describe(List<String> lines) {
         IntStack history = universe.history;
         lines.add("#DREAM STACK INSPECTOR");

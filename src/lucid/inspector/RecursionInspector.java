@@ -72,6 +72,27 @@ public final class RecursionInspector implements ConceptInspector {
     }
 
     @Override
+    public boolean explain(List<String> lines) {
+        MountainRange range = range();
+        int peak = range.peakColumn(world.width);
+        int shown = depth();
+        lines.add("#RECURSION  ->  peak of the " + range.name + " range, column " + peak);
+        lines.add("This ridge was built once, at generation, by midpoint displacement: split a segment at its "
+            + "midpoint, raise or lower the midpoint by a random amount, then call itself on both halves with the "
+            + String.format("offset shrunk by %.2f. Base case: a segment 1 column wide.", range.roughness));
+        StringBuilder sb = new StringBuilder("Height of this peak after each depth:");
+        for (int d = 0; d <= maxShown(); d++) {
+            sb.append(String.format(" %s%.1f", d == shown ? ">" : "", range.heightAtDepth(d, peak)));
+        }
+        lines.add(sb.toString());
+        lines.add(String.format("Final height %.1f rows; %d recursive calls in all, %d levels deep.",
+            range.heightAt(peak), range.recursiveCalls, range.maxDepth));
+        lines.add("Why it does not move: the heights are stored in an array and reused every frame. "
+            + "Only the overlay replays depth " + shown + " to show how the recursion refined it.");
+        return true;
+    }
+
+    @Override
     public Lab lab() {
         return lab;
     }

@@ -11,6 +11,9 @@ import java.util.List;
  *   1. annotation   {@link #annotate} with focused = false: an arrow and a name
  *   2. detail       {@link #annotate} with focused = true, plus {@link #describe}
  *   3. laboratory   {@link #lab}: the algorithm run one operation at a time
+ *
+ * Beside the levels, {@link #explain} answers "what is happening to this one
+ * thing right now?" for the element the concept's label points at.
  */
 public interface ConceptInspector {
     Concept concept();
@@ -26,6 +29,20 @@ public interface ConceptInspector {
      * structure. A line starting with '#' is a heading, '~' is secondary text.
      */
     void describe(List<String> lines);
+
+    /**
+     * A live explanation of the one element this concept's label points at:
+     * what the element is, what the structure or algorithm is doing to it at
+     * this moment, and why that makes it move, glow, appear or stay still.
+     * Every number must be read from the running objects now, the same rule
+     * as {@link #describe}. Lines may be long sentences; the box wraps them.
+     * A line starting with '#' is a heading, '~' is secondary text.
+     *
+     * @return false if the element cannot be explained at this moment (the box then says so)
+     */
+    default boolean explain(List<String> lines) {
+        return false;
+    }
 
     /** Moves to the next inspectable item, if the concept has one. Returns a status message or null. */
     default String next() {

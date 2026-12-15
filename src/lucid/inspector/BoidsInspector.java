@@ -91,6 +91,43 @@ public final class BoidsInspector implements ConceptInspector {
     }
 
     @Override
+    public boolean explain(List<String> lines) {
+        Flock flock = world.flock;
+        Bird b = flock.selectedBird();
+        Boids.Params p = flock.params;
+        double sep = b.separation.length() * p.separationWeight;
+        double ali = b.alignment.length() * p.alignmentWeight;
+        double coh = b.cohesion.length() * p.cohesionWeight;
+        String strongest = sep >= ali && sep >= coh ? "separation (too close to a neighbour)"
+            : ali >= coh ? "alignment (matching its neighbours' heading)" : "cohesion (drifting toward their centre)";
+        // Sign of the cross product of velocity and acceleration: which way the bird is turning.
+        double cross = b.velocity.x * b.acceleration.y - b.velocity.y * b.acceleration.x;
+        double along = b.velocity.x * b.acceleration.x + b.velocity.y * b.acceleration.y;
+        String turn = Math.abs(cross) < 0.05 * b.velocity.length() * Math.max(1e-6, b.acceleration.length())
+            ? "straight on" : (cross > 0 ? "clockwise on screen" : "anticlockwise on screen");
+        lines.add("#BOIDS  ->  bird #" + b.id + " of " + flock.size());
+        if (b.neighbourCount == 0) {
+            lines.add("It has no other bird within " + fmt(p.perception) + " units, so all three rules give zero: "
+                + "it flies on with its current velocity plus wind.");
+        } else {
+            lines.add("It sees " + b.neighbourCount + " birds within " + fmt(p.perception)
+                + " units (the dotted links). Each step it computes three steering vectors from only those birds:");
+            lines.add(String.format("  separation %.2f, alignment %.2f, cohesion %.2f (weighted)", sep, ali, coh));
+            lines.add("Strongest now: " + strongest + ".");
+        }
+        lines.add(String.format("Why it moves: their sum is the acceleration (%+.1f, %+.1f); velocity += a*dt, "
+            + "position += v*dt every 1/30 s, so it is turning %s and %s at %.1f units/s.",
+            b.acceleration.x, b.acceleration.y, turn, along >= 0 ? "speeding up" : "slowing down",
+            b.velocity.length()));
+        lines.add("~No bird knows the flock's shape: it emerges from these local rules.");
+        return true;
+    }
+
+    private static String fmt(double v) {
+        return v == Math.rint(v) ? String.valueOf((long) v) : String.valueOf(v);
+    }
+
+    @Override
     public String next() {
         Flock flock = world.flock;
         flock.select(flock.selectedIndex() + 1);

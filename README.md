@@ -86,6 +86,7 @@ Type a command at the `›` prompt and press Enter. `help` shows this list insid
 | | `show <concept>` | Show only that concept. |
 | | `demo <concept>` | Open its algorithm laboratory. |
 | | `lab step [n]`, `lab run`, `lab pause`, `lab reset`, `lab speed <n>`, `lab off` | Drive the laboratory. Enter alone steps a paused lab. |
+| | `<number>` or `explain <concept>` | A live box beside that label's element: what the structure is doing to it right now. Type the number again to close. |
 | | `next` | Select the next bird, tree, creature, region or body. |
 | | `stats` | Measured telemetry. |
 | Show | `presentation start`, `next`, `back`, `list`, `stop` | The classroom walk. Enter alone goes to the next stop. |
@@ -110,6 +111,7 @@ Concepts: `matrix`, `particles`, `tree`, `recursion`, `boids`, `spatial`, `event
 | [RENDERING.md](RENDERING.md) | Layers, compositing, diff output |
 | [DREAM_WORLDS.md](DREAM_WORLDS.md) | The three dreams and the network |
 | [DSA.md](DSA.md) | Every structure and algorithm, and where it lives |
+| [DSA_CHEATSHEET.md](DSA_CHEATSHEET.md) | One page: each DSA, where it is used, and what to type |
 | [INSPECTOR.md](INSPECTOR.md) | The three inspection levels and the laboratory |
 | [docs/presentation/](docs/presentation/) | One file per concept for slides and the viva |
 | [docs/dsa/](docs/dsa/) | The Phase 01 per-concept notes |
@@ -123,7 +125,7 @@ Concepts: `matrix`, `particles`, `tree`, `recursion`, `boids`, `spatial`, `event
 Verified by running it:
 
 - `build.bat` compiles with `-Xlint:all` and no warnings.
-- `test.bat`: 115 tests pass (36 engine and sky, 25 universe, 26 forest, 28 void).
+- `test.bat`: 124 tests pass (36 engine and sky, 29 universe, 28 forest, 31 void).
 - Headless runs of each dream at 120x30 for 900 steps, at all three quality presets.
 - A real terminal (the Claude desktop app's terminal panel, 120x30): each dream and one transition held 30.0 fps and the terminal was restored on exit.
 - Colour snapshots of all three dreams, every inspector, the laboratories and a transition were looked at.

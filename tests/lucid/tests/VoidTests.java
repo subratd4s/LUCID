@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import lucid.algorithms.BarnesHut;
 import lucid.algorithms.Gravity;
+import lucid.engine.Engine;
 import lucid.events.WorldEvent;
 import lucid.inspector.Concept;
 import lucid.inspector.ConceptInspector;
@@ -75,6 +76,11 @@ public final class VoidTests {
         t.test("every inspector annotates and describes", VoidTests::inspectorsWork);
         t.test("the quadtree laboratory builds the tree without touching the dream", VoidTests::quadTreeLab);
         t.test("quality presets scale the population", VoidTests::qualityScales);
+
+        t.section("The Cosmic Void - explanation boxes");
+        t.test("every void concept explains its labelled element, live", VoidTests::explanationsAreLive);
+        t.test("the quadtree explanation reports the real Barnes-Hut work", VoidTests::quadTreeExplanationMatches);
+        t.test("explanations follow 'next' and the gravity method", VoidTests::explanationsFollowSelection);
     }
 
     // ------------------------------------------------------------- structures
@@ -939,5 +945,131 @@ public final class VoidTests {
         check(low.sim.size() < mid.sim.size() && mid.sim.size() < high.sim.size(), "body counts follow");
         check(low.particles.capacity() < high.particles.capacity(), "particle capacity follows");
         equal(mid.targetPopulation() + 1, mid.sim.size(), "the void starts at its target population, plus the hole");
+    }
+
+    // ------------------------------------------------------ explanation boxes
+
+    private static final String[] EXPLAINED = {"quadtree", "circularbuffer", "hashmap", "matrix"};
+
+    private static CosmicVoid voidOf(Engine e) {
+        return (CosmicVoid) e.simulation().world();
+    }
+
+    private static void ticks(Engine e, int n) {
+        for (int i = 0; i < n; i++) {
+            e.tick(DT);
+        }
+    }
+
+    /** Renders a frame (which fills the explanation) and checks the box is live and well formed. */
+    private static List<String> explained(Engine e, String what) {
+        e.renderFrame();
+        List<String> lines = new ArrayList<>(e.inspector().explanation());
+        check(e.inspector().explanationAvailable(), what + " can be explained");
+        check(lines.size() >= 4, what + " has at least four lines: " + lines.size());
+        check(lines.get(0).startsWith("#"), what + " starts with a heading");
+        for (String line : lines) {
+            check(!line.contains("NaN") && !line.contains("null") && !line.contains("Infinity"),
+                what + " has no NaN, null or Infinity: '" + line + "'");
+        }
+        return lines;
+    }
+
+    private static void explanationsAreLive() {
+        for (String concept : EXPLAINED) {
+            Engine e = Engine.headless(829104, 120, 28, "void");
+            e.command("inspect");
+            e.command("explain " + concept);
+            ticks(e, 90);
+            explained(e, concept);
+            String before = String.join("|", e.inspector().explanation());
+            long hash = voidOf(e).stateHash();
+            for (int i = 0; i < 3; i++) {
+                e.renderFrame();
+            }
+            equal(hash, voidOf(e).stateHash(), concept + ": explaining does not change the state hash");
+            boolean changed = false;
+            for (int round = 0; round < 6 && !changed; round++) {
+                ticks(e, 45);
+                changed = !before.equals(String.join("|", explained(e, concept)));
+            }
+            check(changed, concept + ": the explanation changes as the dream runs");
+        }
+    }
+
+    /** The first "N interactions, not M" in the explanation, as {N, M}. */
+    private static long[] interactions(List<String> lines) {
+        java.util.regex.Pattern p = java.util.regex.Pattern.compile("(\\d+) interactions, not (\\d+)");
+        for (String line : lines) {
+            java.util.regex.Matcher m = p.matcher(line);
+            if (m.find()) {
+                return new long[] {Long.parseLong(m.group(1)), Long.parseLong(m.group(2))};
+            }
+        }
+        return null;
+    }
+
+    private static void quadTreeExplanationMatches() {
+        Engine e = Engine.headless(829104, 120, 28, "void");
+        e.command("inspect");
+        e.command("explain quadtree");
+        for (int round = 0; round < 3; round++) {
+            ticks(e, 60);
+            List<String> lines = explained(e, "quadtree");
+            CosmicVoid w = voidOf(e);
+            Body selected = w.selected();
+            check(lines.get(0).contains(selected.label()), "the heading names the selected body " + selected.label());
+            long[] said = interactions(lines);
+            check(said != null, "the explanation states the interaction count");
+
+            // Recompute the selected body's Barnes-Hut evaluation independently on a copy of the bodies.
+            double[][] set = w.sim.snapshot();
+            int n = set[0].length;
+            QuadTree tree = new QuadTree();
+            tree.build(set[0], set[1], set[2], n);
+            BarnesHut bh = new BarnesHut();
+            bh.theta = w.sim.barnesHut.theta;
+            bh.setTraceBody(selected.index);
+            bh.accelerations(tree, set[0], set[1], set[2], n, w.sim.g, w.sim.softening * w.sim.softening,
+                new double[n], new double[n]);
+            equal(bh.traceInteractions(), said[0], "interactions for " + selected.label());
+            equal(n - 1, said[1], "compared with the direct count");
+        }
+    }
+
+    private static void explanationsFollowSelection() {
+        Engine e = Engine.headless(829104, 120, 28, "void");
+        e.command("inspect");
+        e.command("explain quadtree");
+        ticks(e, 30);
+        CosmicVoid w = voidOf(e);
+        String first = explained(e, "quadtree").get(0);
+        String was = w.selected().label();
+        e.command("next");
+        String now = w.selected().label();
+        check(!was.equals(now), "next selects another body");
+        String second = explained(e, "quadtree after next").get(0);
+        check(!first.equals(second) && second.contains(now), "the heading follows next: " + second);
+
+        e.command("gravity direct");
+        ticks(e, 3);
+        List<String> direct = explained(e, "quadtree in direct mode");
+        check(String.join(" ", direct).contains("not used for forces"), "direct mode says the tree is not used");
+        equal(null, interactions(direct), "no Barnes-Hut interaction count in direct mode");
+        e.command("gravity bh");
+        ticks(e, 3);
+        check(interactions(explained(e, "quadtree back in barnes-hut")) != null, "barnes-hut count is back");
+
+        // The circular buffer and the hash map follow the same selection.
+        e.command("explain circularbuffer");
+        String trail = explained(e, "circular buffer").get(0);
+        check(trail.contains(w.selected().label()), "the trail explained is the selected body's: " + trail);
+        e.command("next");
+        String trail2 = explained(e, "circular buffer after next").get(0);
+        check(trail2.contains(w.selected().label()) && !trail2.equals(trail), "the trail follows next: " + trail2);
+        e.command("explain hashmap");
+        String map = explained(e, "hash map").get(0);
+        check(map.contains("byId.get(" + w.selected().id + ")") || map.contains("byId.get(" + w.hole.id + ")"),
+            "the hash map explains the selected body's lookup (or the hole's): " + map);
     }
 }

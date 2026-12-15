@@ -1,11 +1,15 @@
 package lucid.inspector.forest;
 
 import java.util.List;
+import java.util.Locale;
 import lucid.inspector.Concept;
 import lucid.inspector.ConceptInspector;
 import lucid.inspector.Overlay;
 import lucid.math.MathUtil;
+import lucid.particles.Particle;
+import lucid.particles.ParticleType;
 import lucid.rendering.Palette;
+import lucid.structures.ParticleList;
 import lucid.structures.SpatialHash;
 import lucid.world.forest.ForestPalette;
 import lucid.world.forest.SilentForest;
@@ -129,6 +133,113 @@ public final class FireflyHashInspector implements ConceptInspector {
         lines.add("~Each firefly asks only the cells");
         lines.add(String.format("~within %.1f units, then moves away", SilentForest.SEPARATION));
         lines.add("~from neighbours: no clumps.");
+    }
+
+    /** The particle behind firefly index i: the i-th FREE particle of the list, as indexFireflies counts them. */
+    private Particle particleOf(int i) {
+        int n = 0;
+        for (ParticleList.Node node = world.particles.list.head(); node != null; node = node.next) {
+            if (node.particle.type == ParticleType.FREE) {
+                if (n == i) {
+                    return node.particle;
+                }
+                n++;
+            }
+        }
+        return null;
+    }
+
+    /** What a firefly's home attractor is, in the order SilentForest.buildAttractors adds them. */
+    private String homeName(int home) {
+        int k = home;
+        if (k < world.clusters.size()) {
+            return "a mushroom ring";
+        }
+        k -= world.clusters.size();
+        int ponds = 0;
+        for (SilentForest.WaterBody w : world.waters) {
+            if (!w.river) {
+                ponds++;
+            }
+        }
+        if (k < ponds) {
+            return "a pond";
+        }
+        k -= ponds;
+        if (k == 0) {
+            return "the great tree's crown";
+        }
+        if (k == 1) {
+            return "the great tree's roots";
+        }
+        k -= 2;
+        return k < world.gateSites.size() ? "a gate" : "a river crossing";
+    }
+
+    @Override
+    public boolean explain(List<String> lines) {
+        if (world.flyCount == 0) {
+            return false;
+        }
+        SpatialHash hash = world.fireflyHash;
+        int i = MathUtil.clamp(world.selectedFly, 0, world.flyCount - 1);
+        double px = world.flyX[i];
+        double py = world.flyY[i];
+        double radius = SilentForest.SEPARATION;
+        int cx = hash.cellOf(px);
+        int cy = hash.cellOf(py);
+        // The same query and distance test steerFireflies ran for this firefly on the last step.
+        int found = hash.query(px, py, radius, buffer);
+        int close = 0;
+        double pushX = 0;
+        double pushY = 0;
+        for (int k = 0; k < found; k++) {
+            int j = buffer[k];
+            if (j == i || j >= world.flyCount) {
+                continue;
+            }
+            double dx = px - world.flyX[j];
+            double dy = py - world.flyY[j];
+            double d2 = dx * dx + dy * dy;
+            if (d2 < radius * radius && d2 > 1e-9) {
+                double d = Math.sqrt(d2);
+                double push = (1 - d / radius) * 3.2 / d;
+                pushX += dx * push;
+                pushY += dy * push;
+                close++;
+            }
+        }
+        lines.add("#SPATIAL HASH  ->  firefly " + (i + 1) + " of " + world.flyCount);
+        lines.add(String.format(Locale.ROOT, "At (%.1f, %.1f) units last step: hash cell (%d,%d) = position / %.0f,"
+            + " chained in bucket %d of %d.", px, py, cx, cy, hash.cellSize(), hash.bucketIndex(cx, cy),
+            hash.bucketCount()));
+        lines.add(String.format(Locale.ROOT, "Its separation query read only cells within %.1f units: %d"
+            + " candidates (itself included) of %d fireflies.", radius, found, world.flyCount));
+        lines.add(close == 0 ? String.format(Locale.ROOT, "None is closer than %.1f units, so nothing pushes it"
+            + " apart.", radius)
+            : String.format(Locale.ROOT, "%d %s closer than %.1f and push%s it away, harder the closer:"
+                + " (%+.1f, %+.1f) units/s2.", close, close == 1 ? "is" : "are", radius, close == 1 ? "es" : "",
+                pushX, pushY));
+        Particle p = particleOf(i);
+        if (p != null && Math.abs(p.x - px) < 2 && Math.abs(p.y * SilentForest.ASPECT - py) < 2) {
+            int home = p.tag & 0xFF;
+            String homeText = "";
+            if (home < world.attractors.size()) {
+                SilentForest.Attractor a = world.attractors.get(home);
+                double hx = a.x - px;
+                double hy = a.y * SilentForest.ASPECT - py;
+                double d = Math.sqrt(hx * hx + hy * hy);
+                homeText = String.format(Locale.ROOT, " and is pulled home to %s beyond %.0f (now %.1f: %s)",
+                    homeName(home), a.radius, d, d > a.radius ? "pulling" : "no pull");
+            }
+            double vy = p.vy * SilentForest.ASPECT;
+            lines.add(String.format(Locale.ROOT, "Why it moves: it also wanders on its own sines, leans with the"
+                + " wind (%.2f)%s. Speed %.1f units/s.", world.atmosphere.wind, homeText,
+                Math.sqrt(p.vx * p.vx + vy * vy)));
+            lines.add(String.format(Locale.ROOT, "~Glow %.0f%%: its own blink, not the hash.",
+                p.brightness * 100));
+        }
+        return true;
     }
 
     @Override

@@ -15,6 +15,7 @@ Phases 01 and 02 are implemented, built and tested. LUCID has three dreams, a dr
 - **Dream network.** Adjacency-list graph with a sealed sky–void edge that a rift event opens, BFS routes, DFS order, a history stack, preserved world state.
 - **Transitions.** Dissolve into the portal, title card, growth from the arrival portal. Skippable.
 - **Inspector.** Annotation overview, per-concept detail, and laboratories that single-step the real algorithm.
+- **Explanation boxes.** Every inspector label is numbered; typing the number opens a live box beside that element explaining what its structure is doing to it right now (`ConceptInspector.explain`).
 - **Presentation.** A 23-stop walk, `show`, `demo`, `lab`, quality presets, the demonstration seed.
 - **Documents.** The set in the README's documentation map, including `docs/presentation/`.
 
@@ -66,14 +67,14 @@ From Git Bash: `cmd //c ".\\build.bat"`. In a non-interactive shell always pass 
 
 ## Test results
 
-`test.bat`: **115 passed, 0 failed.**
+`test.bat`: **124 passed, 0 failed.**
 
 | Suite | Tests | Covers |
 |---|---|---|
 | `LucidTests` | 36 | Phase 01: reproducibility, linked list, heap, scheduler, layers, renderer, scene tree, midpoint displacement, composition across 240 worlds, spatial hash, Boids, pause and step, commands, inspector, terminal restore, soak |
-| `UniverseTests` | 25 | queue and stack, graph construction, BFS against brute force, DFS, the sealed edge, history stack, state preserved while away, rift unlock, rebuild, transition completes / skips / is deterministic, concepts per dream, overview size, laboratories and their controls, the presentation walk, quality presets, invalid commands, 6000-step runs, determinism |
-| `ForestTests` | 26 | tree generation, recursion depth, node hierarchy, BFS correctness and unreachable goals, DFS, flood fill boundaries, creature state, firefly population, events, inspectors, labs leave the state hash unchanged |
-| `VoidTests` | 28 | quadtree insertion and bounds, centre of mass, Barnes-Hut against direct summation, theta, integrator behaviour, circular-buffer wrap, body lifecycle, hash-map lookup, events, inspectors, benchmark, bounded population |
+| `UniverseTests` | 29 | queue and stack, graph construction, BFS against brute force, DFS, the sealed edge, history stack, state preserved while away, rift unlock, rebuild, transition completes / skips / is deterministic, concepts per dream, overview size, laboratories and their controls, the presentation walk, quality presets, invalid commands, 6000-step runs, determinism |
+| `ForestTests` | 28 | tree generation, recursion depth, node hierarchy, BFS correctness and unreachable goals, DFS, flood fill boundaries, creature state, firefly population, events, inspectors, labs leave the state hash unchanged |
+| `VoidTests` | 31 | quadtree insertion and bounds, centre of mass, Barnes-Hut against direct summation, theta, integrator behaviour, circular-buffer wrap, body lifecycle, hash-map lookup, events, inspectors, benchmark, bounded population |
 
 ## Performance measurements
 

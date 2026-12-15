@@ -1,6 +1,7 @@
 package lucid.inspector.forest;
 
 import java.util.List;
+import java.util.Locale;
 import lucid.algorithms.RecursiveTree;
 import lucid.inspector.Concept;
 import lucid.inspector.ConceptInspector;
@@ -138,6 +139,48 @@ public final class TreeInspector implements ConceptInspector {
         lines.add("~stores parent, children[] and its");
         lines.add("~angle and length relative to the");
         lines.add("~parent; positions are derived.");
+    }
+
+    @Override
+    public boolean explain(List<String> lines) {
+        ForestTree t = world.selectedTreeObject();
+        RecursiveTree tree = t.tree;
+        int leaves = 0;
+        for (BranchNode n : tree.nodes) {
+            if (n.isLeaf()) {
+                leaves++;
+            }
+        }
+        lines.add("#TREE  ->  tree " + (world.selectedTree + 1) + " of " + world.standing.size() + ", " + t.species());
+        lines.add(tree.nodeCount() + " BranchNodes, trunk as root, " + leaves + " leaf nodes, height "
+            + tree.maxDepth + ". A node keeps its parent, children, and angle and length relative to the parent.");
+        lines.add("Each frame pose() walks down from the root, deriving each branch's end from its parent's, so a"
+            + " bent branch carries its subtree.");
+        lines.add(String.format(Locale.ROOT, "Wind %.2f: trunk and depth-1 boughs are stiff; from depth 2"
+            + " down branches sway, deeper ones more.", world.atmosphere.wind));
+        // The probe tip: its bend at its own joint, and how far from rest all the inherited bends have carried it.
+        BranchNode tip = probe(tree);
+        double own = tip.worldAngle - tip.restAngle - (tip.parent == null ? 0 : tip.parent.worldAngle);
+        BranchNode[] chain = new BranchNode[tip.depth + 1];
+        int k = 0;
+        for (BranchNode n = tip; n != null && k < chain.length; n = n.parent) {
+            chain[k++] = n;
+        }
+        double angle = 0;
+        double rx = tree.root.x0;
+        double ry = tree.root.y0;
+        for (int i = k - 1; i >= 0; i--) {
+            angle += chain[i].restAngle;
+            rx += Math.sin(angle) * chain[i].length;
+            ry -= Math.cos(angle) * chain[i].length;
+        }
+        double dx = tip.x1 - rx;
+        double dy = (tip.y1 - ry) / SilentForest.ASPECT;
+        lines.add(String.format(Locale.ROOT, "Probe tip node %d (depth %d) bends %+.1f deg at its joint and"
+            + " sits %.2f cells off rest, adding its %d ancestors' bends.", tip.index, tip.depth,
+            Math.toDegrees(own), Math.sqrt(dx * dx + dy * dy), tip.depth));
+        lines.add("~The probe hops to another tip every 3 s.");
+        return true;
     }
 
     @Override

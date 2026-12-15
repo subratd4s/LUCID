@@ -82,6 +82,26 @@ public final class EventQueueInspector implements ConceptInspector {
     }
 
     @Override
+    public boolean explain(List<String> lines) {
+        WorldEvent next = world.events().peek();
+        if (next == null) {
+            return false;
+        }
+        double wait = Math.max(0, next.time - world.time());
+        lines.add("#PRIORITY QUEUE  ->  next event: " + next.type.description());
+        lines.add(String.format("This is where the %s will happen, in %.1f s.", next.type.description(), wait));
+        lines.add("It is at the root of a binary min-heap of " + world.events().size() + " events ordered by time: "
+            + "every parent is due no later than its children, so the soonest event is always slot 0.");
+        lines.add("Each step the dream peeks at the root, O(1). When its time comes it is popped, O(log n), "
+            + "and the dream runs it.");
+        lines.add(next.recurring
+            ? "It is recurring: running it schedules the next one, a push that bubbles up in O(log n)."
+            : "It was triggered by hand, so it runs once and is not rescheduled.");
+        lines.add("~Typed events ('event ...') go through this same queue.");
+        return true;
+    }
+
+    @Override
     public void describe(List<String> lines) {
         EventScheduler events = world.events();
         double now = world.time();

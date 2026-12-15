@@ -70,6 +70,59 @@ public final class ParticleListInspector implements ConceptInspector {
     }
 
     @Override
+    public boolean explain(List<String> lines) {
+        ParticleList list = world.particles().list;
+        int index = 0;
+        ParticleList.Node node = null;
+        for (ParticleList.Node n = list.head(); n != null; n = n.next, index++) {
+            Particle p = n.particle;
+            if (p.type != ParticleType.FOG && p.glyph != ' ' && p.brightness > 0.2 && onScreen(p)) {
+                node = n;
+                break;
+            }
+        }
+        if (node == null) {
+            return false;
+        }
+        Particle p = node.particle;
+        lines.add("#LINKED LIST  ->  " + p.label() + " (" + p.type.toString().toLowerCase().replace('_', ' ') + ")");
+        lines.add("This mote is node " + (index + 1) + " of " + list.size() + ". Its node holds the particle and a "
+            + "next pointer to " + (node.next == null ? "nothing: it is the tail" : node.next.particle.label()) + ".");
+        lines.add(String.format("Why it moves: every step the system walks the list from the head and, for this "
+            + "node, %s Velocity now (%+.1f, %+.1f).", motion(p.type), p.vx, p.vy));
+        lines.add(String.format("It has lived %.1f of %.1f s. When its age passes its life, the walk unlinks it "
+            + "in O(1) (prev.next = node.next) and its node goes to a free list for reuse.", p.age, p.life));
+        return true;
+    }
+
+    /** What ParticleSystem.move does to one particle of this type, in words. */
+    private static String motion(ParticleType type) {
+        switch (type) {
+            case STARDUST:
+                return "adds its velocity plus a little wind and a slow sideways sway, and twinkles its brightness.";
+            case DUST:
+                return "drifts it with the wind and a gentle vertical wave.";
+            case FIREFLY:
+                return "steers its heading with two slow sine waves, damps it, moves it, and blinks it.";
+            case METEOR:
+                return "moves it in a straight line and drops a trail particle behind it.";
+            case METEOR_TRAIL:
+                return "leaves it in place and fades it out.";
+            case FOG:
+                return "drifts it with the wind and fades it in and out.";
+            case PORTAL_SPARK:
+                return "rotates its velocity a little so it spirals outward from the portal.";
+            case EMBER:
+                return "moves it by its velocity and fades it as it ages.";
+            case FREE:
+                return "moves it by its velocity; the dream itself steers that velocity each step (attraction, "
+                    + "separation, or swirling around the hole).";
+            default:
+                return "updates it.";
+        }
+    }
+
+    @Override
     public void describe(List<String> lines) {
         ParticleSystem ps = world.particles();
         ParticleList list = ps.list;

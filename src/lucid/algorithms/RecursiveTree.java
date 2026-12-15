@@ -301,6 +301,11 @@ public final class RecursiveTree {
         return a;
     }
 
+    /** Shortest child branch worth growing: a call whose children would be shorter stops (a base case). */
+    public static double minLength() {
+        return MIN_LENGTH;
+    }
+
     public int nodeCount() {
         return nodes.size();
     }

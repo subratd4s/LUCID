@@ -7,6 +7,7 @@ import lucid.inspector.Overlay;
 import lucid.math.MathUtil;
 import lucid.rendering.Palette;
 import lucid.structures.NavGrid;
+import lucid.world.forest.Creature;
 import lucid.world.forest.SilentForest;
 
 /**
@@ -69,6 +70,61 @@ public final class NavGridInspector implements ConceptInspector {
                     probe ? Palette.UI_ACCENT : Palette.UI_BG);
             }
         }
+    }
+
+    @Override
+    public boolean explain(List<String> lines) {
+        NavGrid g = world.grid;
+        int col = probeCol();
+        int row = probeRow();
+        int cell = g.index(col, row);
+        byte type = g.terrain[row][col];
+        lines.add("#2D MATRIX  ->  cell grid[" + row + "][" + col + "]");
+        lines.add("The floor is " + g.rows + " x " + g.cols + " arrays, one entry per screen cell. Its id, " + row
+            + " x " + g.cols + " + " + col + " = " + cell + ", is what BFS queues and DFS stacks store.");
+        String what;
+        switch (type) {
+            case NavGrid.TREE:
+            case NavGrid.ROCK:
+                what = "so blocked[r][c] is true: BFS never enqueues it and creatures walk around it.";
+                break;
+            case NavGrid.WATER:
+                int id = g.waterRegion[row][col];
+                what = "not walkable; flood fill gave it waterRegion " + id + " (the "
+                    + (id >= 0 && id < world.waters.size() ? world.waters.get(id).kind() : "water") + ").";
+                break;
+            case NavGrid.FORD:
+                what = "water you can cross: walkable, and creatures slow to 60% on it.";
+                break;
+            case NavGrid.GATE:
+                what = "part of a portal, so blocked: creatures stop on the open cell in front.";
+                break;
+            default:
+                what = g.blocked[row][col] ? "but blocked[r][c] is true, so creatures cannot stand here."
+                    : "so creatures may stand here; region[r][c] = " + g.region[row][col]
+                        + (g.region[row][col] == world.mainRegion ? ", the main region DFS labelled." : ".");
+                break;
+        }
+        lines.add("terrain[" + row + "][" + col + "] = " + NavGrid.terrainName(type) + " ('" + CODES[type] + "'), "
+            + what);
+        StringBuilder open = new StringBuilder();
+        String[] names = {"up", "right", "down", "left"};
+        int count = 0;
+        for (int dir = 0; dir < NavGrid.DIRECTIONS; dir++) {
+            if (g.neighbour(cell, dir) >= 0) {
+                open.append(count++ == 0 ? "" : ", ").append(names[dir]);
+            }
+        }
+        lines.add("Open neighbours for a search: " + (count == 0 ? "none." : count == 4 ? "all four." : open + "."));
+        for (Creature c : world.creatures) {
+            if (c.cell == cell || c.nextCell == cell) {
+                lines.add("Creature " + c.id + (c.cell == cell && !c.moving() ? " stands on this cell now."
+                    : " is crossing this cell now."));
+                break;
+            }
+        }
+        lines.add("~Nothing in the matrix moves; the probe glides over it on slow sine waves. Each lookup is O(1).");
+        return true;
     }
 
     @Override

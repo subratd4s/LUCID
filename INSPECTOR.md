@@ -13,11 +13,14 @@ The inspector is LUCID's teaching layer. It draws arrow labels, highlights and t
 |---|---|---|---|
 | 1. Annotation | `inspect` | One short arrow label for each main concept of the current dream, for example `[QUEUE + BFS]`. No panel. | `ConceptInspector.annotate(overlay, false)` |
 | 2. Detail | `show <concept>` or `inspect <concept>` | The concept is **focused**: a longer label with live values, a detailed overlay (links, shaded cells, markers) and a side panel. | `annotate(overlay, true)` and `describe(lines)` |
+| Explanation | Type a label's number (or `explain <n\|concept>`) | A box beside the element the label points at, redrawn every frame: what the element is, what the structure or algorithm is doing to it right now, and why that makes it move, glow or stay still. | `ConceptInspector.explain(lines)` |
 | 3. Laboratory | `demo <concept>` | The concept's algorithm is run one elementary operation at a time, under `lab` commands. The detail view follows the laboratory's state, and the panel gains a `LABORATORY` section. | `ConceptInspector.lab()` returning a `Lab` |
 
 With no concept active and the help and telemetry panels hidden, `Inspector.isImmersive()` is true: `Inspector.render` returns at once and the UI layer stays empty. Only the dream is drawn.
 
 There is no separate renderer for the inspector. The dream is painted exactly as it is without it. The inspector then draws on the UI layer (`Compositor.UI`, index 7, the last of the 8 layers), and `Engine.renderFrame` composites that one layer over the finished frame. The UI layer is cleared at the start of each frame, so turning the inspector off removes every annotation.
+
+Every label carries a number, for example `[4 QUEUE + BFS]`. The number is the concept's position in this dream's inspector list (`Inspector.numberOf`), so it stays the same whether or not other concepts are shown.
 
 A concept can be **active** (it gets a short label) or **focused** (label with values, overlay and panel). At most one concept is focused. At most one laboratory is open.
 
@@ -35,7 +38,9 @@ Type a command and press Enter. This section follows `CommandProcessor.execute`.
 | `inspect <concept>` | `i <concept>` | Toggle. If the concept is not focused: make it active and focused, keeping the other active concepts. If it is already focused: hide it. |
 | `show <concept>` | | Show exactly this concept, focused. All others are hidden. `show` with no word prints `usage: show <concept>`. |
 | `inspect off` | `inspect none` | Hide everything and close any laboratory. Replies `immersive mode`. |
-| `next` | `n` | Passed to the focused concept: next bird, creature, tree, water region, firefly or body. If nothing is focused, or the focused concept has nothing to step through: `nothing to select here - focus a concept with 'inspect <name>' first`. |
+| `next` | `n` | Passed to the focused concept (or, if none is focused, the explained one): next bird, creature, tree, water region, firefly or body. If nothing is focused, or the focused concept has nothing to step through: `nothing to select here - focus a concept with 'inspect <name>' first`. |
+| `<number>` | `explain <number>` | Open the live explanation box for the element that label number points at. Typing the same number again closes it. A number with no label gets `no label <n> here - this dream's labels are 1 to <N>`. |
+| `explain <concept>` | `why <concept>` | The same, by concept word. Shows the concept's label if it was hidden. `explain off` closes the box. |
 | `stats` | `telemetry` | Toggle the telemetry panel (top left). |
 | `help [topic]` | `?` | Open a help panel. See "Help topics". |
 
@@ -259,7 +264,12 @@ Both take the `Universe`, not a dream, and both are installed in every dream.
 
 1. **Annotate.** For every active concept, in the order the inspectors were installed, `annotate(overlay, focused)` is called. Highlights are drawn on the UI layer straight away. Labels are only registered. The first label registered by the focused concept is remembered as the focus label.
 2. **Panels.** The telemetry panel (if on) is drawn at the top left. The focused concept's `describe` fills the panel lines, the laboratory lines are appended if its laboratory is open, and the panel is drawn. The help panel (if on) is drawn in the centre. Each panel's rectangle is added to the `occupied` list.
-3. **Labels.** The focus label is placed first so that it gets the best position. Then the others are placed in order.
+3. **Labels.** The explained concept's label is placed first, then the focus label, so they get the best positions. Then the others are placed in order. Each label is drawn as `[<number> <text>]`.
+4. **Explanation box.** Drawn right after the explained label and before the other labels, so they are placed around it. If a concept is explained, its `explain(lines)` is called and the lines are word-wrapped to the box (`Inspector.wrap`, 46 characters inside a 50-wide box). The box is placed beside the element: right of it, then left, below, above, then the top or bottom rows on either side, taking the first spot that neither covers the element nor overlaps a panel or label. A dotted leader joins the element to the box and the element is bracketed in cyan. If `explain` returns false the box says the element is not available at this moment.
+
+### Writing an explanation
+
+`explain(List<String> lines)` describes the one element the concept's label points at, the same element `annotate` labels, and it must follow `next`. Lines are sentences; the box wraps them. Start with a `#CONCEPT  ->  element` heading. Then say what the element is, what the structure is doing to it this step, and why that produces what is on screen. Read every number from the running objects. If the element does not move (a mountain, a water region), say so and say why. Keep it to about 15 wrapped lines so it fits beside the element at 120x28.
 
 ### Label placement (`Inspector.place`)
 
@@ -339,6 +349,7 @@ Tests: `inspectorConcepts` (LucidTests) for the sky, `inspectorsDraw` (ForestTes
    - `concept()` returns the constant.
    - `annotate(Overlay o, boolean focused)` calls `o.label(...)` once with the anchor cell: the short label when not focused, a label with live values when focused. When focused it also draws highlights, marks and links.
    - `describe(List<String> lines)` appends the panel lines. Start with a `#... INSPECTOR` heading. Read every number from the live structure.
+   - `explain(List<String> lines)` explains the labelled element live (see "Writing an explanation"). The test `every concept of every dream explains its element live` requires it.
    - Override `next()` if there are several items to step through; return a message, or null if there is nothing to select.
    - Override `overview()` to return false if the concept should not appear under plain `inspect`.
 3. **Optional: add a laboratory.** Implement `Lab` (often as a nested class), return it from `lab()`, and use `labMode(boolean)` to switch what `annotate` and `describe` show. Give the laboratory its own instance of the algorithm and its own copy of any data it changes, so that stepping it cannot alter the dream.

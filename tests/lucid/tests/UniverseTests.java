@@ -67,6 +67,10 @@ public final class UniverseTests {
         t.section("Presentation and presets");
         t.test("presentation walks every stop without an error", UniverseTests::presentationWalk);
         t.test("in a presentation, Enter moves on once a lab has finished", UniverseTests::presentationEnterAfterLab);
+        t.test("inspector labels carry their explanation numbers", UniverseTests::labelsAreNumbered);
+        t.test("explain commands open, toggle and refuse correctly", UniverseTests::explainCommands);
+        t.test("every concept of every dream explains its element live", UniverseTests::everyConceptExplains);
+        t.test("an explanation follows 'next' to the new element", UniverseTests::explanationFollowsNext);
         t.test("quality presets change the workload, not the dream", UniverseTests::qualityPresets);
         t.test("new commands reject bad input with a message", UniverseTests::invalidCommands);
 
@@ -592,6 +596,88 @@ public final class UniverseTests {
     }
 
     // ------------------------------------------------- presentation, presets
+
+    private static String screen(Engine e) {
+        StringBuilder sb = new StringBuilder();
+        for (int y = 0; y < e.frame().height; y++) {
+            sb.append(e.frame().rowText(y, true)).append('\n');
+        }
+        return sb.toString();
+    }
+
+    private static void labelsAreNumbered() {
+        Engine e = Engine.headless(829104, 120, 30, "sky");
+        e.command("inspect");
+        e.renderFrame();
+        String text = screen(e);
+        int found = 0;
+        for (Concept c : e.inspector().available()) {
+            int n = e.inspector().numberOf(c);
+            check(n >= 1 && n <= e.inspector().available().size(), "number of " + c + ": " + n);
+            if (text.contains("[" + n + " ")) {
+                found++;
+            }
+        }
+        check(found >= 5, "numbered labels on screen: " + found);
+    }
+
+    private static void explainCommands() {
+        Engine e = Engine.headless(829104, 120, 30, "sky");
+        int n = e.inspector().available().size();
+        check(e.command("explain").startsWith("usage"), "explain needs an argument");
+        check(e.command(String.valueOf(n + 1)).contains("1 to " + n), "an out-of-range number is refused");
+        check(e.command("explain bfs").contains("The Silent Forest"), "a concept of another dream names its dream");
+        check(e.command("explain nonsense").startsWith("unknown concept"), "an unknown concept is refused");
+        int boids = e.inspector().numberOf(Concept.BOIDS);
+        String reply = e.command(String.valueOf(boids));
+        check(reply.startsWith("explaining " + boids), "a bare number opens the explanation: " + reply);
+        equal(Concept.BOIDS, e.inspector().explained(), "boids is explained");
+        check(e.inspector().isActive(Concept.BOIDS), "and its label is shown");
+        e.renderFrame();
+        check(e.inspector().explanationAvailable(), "the box has live content");
+        check(screen(e).contains("BOIDS  ->  bird #"), "the box is drawn on screen");
+        check(e.command(String.valueOf(boids)).contains("closed"), "the same number again closes it");
+        equal(null, e.inspector().explained(), "nothing explained after closing");
+        e.command("explain boids");
+        check(e.command("explain off").contains("closed"), "explain off closes");
+        e.command("explain boids");
+        e.command("inspect off");
+        equal(null, e.inspector().explained(), "inspect off also closes the explanation");
+    }
+
+    private static void everyConceptExplains() {
+        for (String world : new String[] {"sky", "forest", "void"}) {
+            Engine e = Engine.headless(829104, 120, 30, world);
+            for (int i = 0; i < 240; i++) {
+                e.tick(1.0 / 30);
+            }
+            e.command("inspect");
+            for (Concept c : e.inspector().available()) {
+                e.command("explain " + c.command);
+                long before = e.simulation().world().stateHash();
+                e.renderFrame();
+                equal(before, e.simulation().world().stateHash(), world + " " + c + ": explaining changes nothing");
+                check(e.inspector().explanationAvailable(), world + " " + c + " has a live explanation");
+                java.util.List<String> lines = e.inspector().explanation();
+                check(lines.size() >= 3, world + " " + c + " explanation has substance: " + lines);
+                check(lines.get(0).startsWith("#"), world + " " + c + " starts with a heading");
+                for (String line : lines) {
+                    check(!line.contains("NaN") && !line.contains("null"), world + " " + c + ": " + line);
+                }
+            }
+        }
+    }
+
+    private static void explanationFollowsNext() {
+        Engine e = Engine.headless(829104, 120, 30, "sky");
+        e.command("explain boids");
+        e.renderFrame();
+        String first = e.inspector().explanation().get(0);
+        e.command("next");
+        e.renderFrame();
+        String second = e.inspector().explanation().get(0);
+        check(!first.equals(second), "next moved the explanation to another bird: " + first + " / " + second);
+    }
 
     private static void presentationEnterAfterLab() {
         Engine e = Engine.headless(5, 120, 30, "sky");

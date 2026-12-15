@@ -62,6 +62,26 @@ public final class MatrixInspector implements ConceptInspector {
     }
 
     @Override
+    public boolean explain(List<String> lines) {
+        int r = probeRow();
+        int c = probeCol();
+        WaterSurface water = world.water;
+        double t = world.time();
+        int sx = water.sourceCol(r, c, t);
+        int sy = water.sourceRow(r, c, t);
+        lines.add("#2D MATRIX  ->  lake cell reflection[" + r + "][" + c + "]");
+        lines.add("The lake is a 2D array, " + water.rows + " rows x " + water.width + " columns. Each frame, "
+            + "cell [" + r + "][" + c + "] copies the colour of one sky cell: row " + sy + ", column " + sx
+            + " (the bracketed cell the dots lead to).");
+        lines.add("Row: mirrored around the horizon (row " + world.horizon + "), so the lake shows the sky upside down.");
+        lines.add(String.format("Column: shifted by the wave function, %+.2f cells now, a sum of sines of row, "
+            + "column and time.", water.displacement(r, c, t)));
+        lines.add("Why it shimmers: that shift changes every frame, so the cell keeps sampling a slightly different "
+            + "sky cell. Nothing in the lake is drawn by hand; it is all index arithmetic on two matrices.");
+        return true;
+    }
+
+    @Override
     public void describe(List<String> lines) {
         WaterSurface water = world.water;
         int r = probeRow();

@@ -9,6 +9,7 @@ import lucid.algorithms.FloodFill;
 import lucid.algorithms.GridBfs;
 import lucid.algorithms.GridDfs;
 import lucid.algorithms.RecursiveTree;
+import lucid.engine.Engine;
 import lucid.events.WorldEvent;
 import lucid.inspector.ConceptInspector;
 import lucid.inspector.Lab;
@@ -79,6 +80,8 @@ public final class ForestTests {
         t.test("every forest inspector annotates and describes", ForestTests::inspectorsDraw);
         t.test("every forest lab finishes in a bounded number of steps", ForestTests::labsFinish);
         t.test("labs and inspectors do not change the dream", ForestTests::labsArePure);
+        t.test("every forest explanation box is live, readable and pure", ForestTests::explanations);
+        t.test("explanations follow 'next' and the labs", ForestTests::explanationsFollow);
     }
 
     // ---------------------------------------------------------------- helpers
@@ -1020,5 +1023,115 @@ public final class ForestTests {
         run(a, 200);
         run(b, 200);
         equal(b.stateHash(), a.stateHash(), "an inspected dream evolves exactly like an untouched one");
+    }
+
+    // ------------------------------------------------------------ explanations
+
+    private static final String[] FOREST_CONCEPTS = {"tree", "recursion", "bfs", "dfs", "floodfill", "spatial",
+        "matrix"};
+
+    /** Renders a frame and returns a copy of the explanation box's lines, after checking they are well formed. */
+    private static List<String> explanation(Engine e, String tag) {
+        e.renderFrame();
+        check(e.inspector().explanationAvailable(), tag + ": explanation available");
+        List<String> lines = new ArrayList<>(e.inspector().explanation());
+        check(lines.size() >= 4, tag + ": at least 4 lines, got " + lines.size());
+        check(lines.get(0).startsWith("#"), tag + ": starts with a heading: " + lines.get(0));
+        int wrapped = 0;
+        for (String line : lines) {
+            check(line != null, tag + ": no null line");
+            check(!line.trim().isEmpty() && !line.equals("#") && !line.equals("~"), tag + ": no empty line");
+            check(!line.contains("NaN") && !line.contains("null") && !line.contains("Infinity"),
+                tag + ": no NaN or null: " + line);
+            wrapped += wrappedLines(line, 42);
+        }
+        check(wrapped <= 16, tag + ": short enough for the box, about " + wrapped + " wrapped lines");
+        return lines;
+    }
+
+    /** How many lines a greedy word wrap at {@code width} makes of one line (its '#' or '~' does not count). */
+    private static int wrappedLines(String line, int width) {
+        String body = line.startsWith("#") || line.startsWith("~") ? line.substring(1) : line;
+        int lines = 1;
+        int used = 0;
+        for (String word : body.trim().split(" +")) {
+            int need = used == 0 ? word.length() : used + 1 + word.length();
+            if (need > width && used > 0) {
+                lines++;
+                used = word.length();
+            } else {
+                used = need;
+            }
+        }
+        return lines;
+    }
+
+    private static void explanations() {
+        int[][] sizes = {{120, 30}, {80, 24}, {160, 45}};
+        for (int[] size : sizes) {
+            for (String concept : FOREST_CONCEPTS) {
+                Engine e = Engine.headless(829104, size[0], size[1], "forest");
+                Engine twin = Engine.headless(829104, size[0], size[1], "forest");
+                e.command("inspect");
+                twin.command("inspect");
+                e.command("explain " + concept);
+                String tag = concept + " at " + size[0] + "x" + size[1];
+                for (int round = 0; round < 6; round++) {
+                    for (int k = 0; k < (round == 0 ? 30 : 240); k++) {
+                        e.tick(DT);
+                        twin.tick(DT);
+                    }
+                    long before = e.simulation().world().stateHash();
+                    explanation(e, tag + " round " + round);
+                    equal(before, e.simulation().world().stateHash(), tag + ": explaining does not change the dream");
+                    equal(twin.simulation().world().stateHash(), e.simulation().world().stateHash(),
+                        tag + ": an explained dream evolves like an unexplained one");
+                }
+            }
+        }
+    }
+
+    private static void explanationsFollow() {
+        Engine e = Engine.headless(829104, 120, 30, "forest");
+        e.command("inspect");
+        for (int k = 0; k < 300; k++) {
+            e.tick(DT);
+        }
+        SilentForest w = (SilentForest) e.simulation().world();
+        // BFS: the box names the creature the label follows, and moves on with 'next'.
+        e.command("explain bfs");
+        List<String> first = explanation(e, "bfs");
+        check(first.get(0).contains("creature #" + w.selected().id), "bfs names the followed creature: " + first.get(0));
+        e.command("next");
+        List<String> second = explanation(e, "bfs after next");
+        check(second.get(0).contains("creature #" + w.selected().id), "bfs follows next: " + second.get(0));
+        check(!first.equals(second), "bfs explanation changed with next");
+        // Every other concept with a 'next' changes its element and so its text.
+        String[] withNext = {"tree", "recursion", "dfs", "floodfill", "spatial"};
+        for (String concept : withNext) {
+            e.command("explain " + concept);
+            List<String> before = explanation(e, concept);
+            e.command("next");
+            List<String> after = explanation(e, concept + " after next");
+            check(!before.equals(after), concept + " explanation changed with next");
+        }
+        // A moving creature's explanation changes from frame to frame.
+        e.command("explain bfs");
+        List<String> now = explanation(e, "bfs now");
+        for (int k = 0; k < 45; k++) {
+            e.tick(DT);
+        }
+        check(!now.equals(explanation(e, "bfs later")), "bfs explanation is live");
+        // With a laboratory open the box still explains, and still leaves the dream alone.
+        String[] labs = {"bfs", "dfs", "recursion", "floodfill"};
+        for (String concept : labs) {
+            e.command("demo " + concept);
+            e.command("lab step 25");
+            e.command("explain " + concept);
+            long before = w.stateHash();
+            explanation(e, concept + " with its lab");
+            equal(before, w.stateHash(), concept + ": explaining with a lab open does not change the dream");
+            e.command("lab off");
+        }
     }
 }

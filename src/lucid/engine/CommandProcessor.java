@@ -42,6 +42,8 @@ public final class CommandProcessor {
         "inspect [all|off]     annotate this dream's concepts",
         "inspect <concept>     detail (help concepts lists them)",
         "demo <concept>        step-by-step laboratory",
+        "<number>              explain that label's element, live",
+        "explain <n|concept>   the same; 'explain off' closes",
         "next                  select the next bird/creature/body",
         "stats                 measured telemetry",
         "",
@@ -138,6 +140,9 @@ public final class CommandProcessor {
                 case "next":
                 case "n":
                     return inspector.next();
+                case "explain":
+                case "why":
+                    return explain(inspector, arg);
                 case "stats":
                 case "telemetry":
                     return inspector.toggleStats() ? "telemetry shown" : "telemetry hidden";
@@ -190,12 +195,33 @@ public final class CommandProcessor {
                     engine.requestExit();
                     return "goodbye";
                 default:
+                    if (words.length == 1 && words[0].matches("\\d{1,3}")) {
+                        // A bare label number: open (or close) the live explanation of that element.
+                        return inspector.explainNumber(Integer.parseInt(words[0]));
+                    }
                     String own = sim.world().command(words);
                     return own != null ? own : "unknown command '" + words[0] + "' - type help";
             }
         } catch (NumberFormatException e) {
             return "'" + (arg2 != null ? arg2 : arg) + "' is not a number";
         }
+    }
+
+    private String explain(Inspector inspector, String arg) {
+        if (arg == null) {
+            return "usage: explain <label number | concept> - or just type the number on a label; 'explain off' closes";
+        }
+        if (arg.equals("off")) {
+            return inspector.explainOff();
+        }
+        if (arg.matches("\\d{1,3}")) {
+            return inspector.explainNumber(Integer.parseInt(arg));
+        }
+        Concept c = Concept.fromCommand(arg);
+        if (c == null) {
+            return "unknown concept '" + arg + "' - type help concepts";
+        }
+        return inspector.explain(c);
     }
 
     /** What a bare Enter does depends on what is on stage. */

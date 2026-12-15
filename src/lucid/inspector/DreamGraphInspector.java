@@ -154,6 +154,38 @@ public final class DreamGraphInspector implements ConceptInspector {
         lines.add("~the same search on thousands of cells.");
     }
 
+    @Override
+    public boolean explain(List<String> lines) {
+        List<Gate> gates = universe.current().gates();
+        if (gates.isEmpty()) {
+            return false;
+        }
+        Gate gate = gates.get(0);
+        for (Gate g : gates) {
+            if (!g.locked) {
+                gate = g;
+                break;
+            }
+        }
+        DreamGraph g = universe.graph;
+        int here = universe.currentIndex();
+        StringBuilder adj = new StringBuilder();
+        for (DreamGraph.Edge e = g.edges(here); e != null; e = e.next) {
+            adj.append(adj.length() == 0 ? "" : ", ").append(shortName(e.to)).append(e.locked ? " (sealed)" : "");
+        }
+        lines.add("#DREAM GRAPH  ->  the " + gate.name + " (an edge)");
+        lines.add("Each dream is a vertex and each portal an edge. This portal is the edge "
+            + shortName(here) + " - " + Worlds.shortName(gate.target) + ".");
+        lines.add("This dream's adjacency list: " + adj + ". " + g.vertexCount() + " vertices, " + g.edgeCount()
+            + " edges in all.");
+        int far = farthest();
+        lines.add("BFS from here to the farthest dream: " + routeText(g.shortestPath(here, far)) + ".");
+        lines.add("Entering this portal walks the edge: the current dream is pushed on the history stack and "
+            + Worlds.title(gate.target) + " becomes the current vertex.");
+        lines.add("~A sealed edge exists in the list but BFS may not cross it until a rift event opens it.");
+        return true;
+    }
+
     private String routeText(int[] path) {
         if (path == null) {
             return "none (not reached)";

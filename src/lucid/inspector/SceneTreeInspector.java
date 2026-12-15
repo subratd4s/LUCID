@@ -63,6 +63,23 @@ public final class SceneTreeInspector implements ConceptInspector {
     }
 
     @Override
+    public boolean explain(List<String> lines) {
+        SceneNode island = world.heroIsland;
+        SceneNode cursor = cursor();
+        int children = island.children.size();
+        lines.add("#SCENE TREE  ->  " + island.name);
+        lines.add("This island is one node of an n-ary tree. It owns " + children + " child nodes and "
+            + (island.count() - 1) + " descendants in all (temple, columns, chains, lamps), " + island.height()
+            + " levels deep.");
+        lines.add("Each node stores its position relative to its parent; its screen position is parent + offset, "
+            + "computed by a pre-order traversal every frame.");
+        lines.add("Why it moves: the island bobs. One assignment changes the island's y (now row " + island.worldY
+            + ") and the traversal carries it to every descendant, so the whole temple rises and sinks with it.");
+        lines.add("~Traversal is visiting \"" + cursor.name + "\" now (the shaded subtree).");
+        return true;
+    }
+
+    @Override
     public void describe(List<String> lines) {
         SceneNode cursor = cursor();
         SceneNode root = world.heroIsland;

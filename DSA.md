@@ -10,11 +10,12 @@ The dreams are joined by portals. The connections form a graph, and the way back
 
 This file is the index.
 
+- **One-page cheat sheet of every structure and command:** [DSA_CHEATSHEET.md](DSA_CHEATSHEET.md).
 - **Presentation notes, one file per concept:** [docs/presentation/](docs/presentation/README.md). Each has the definition, the exact class and method, Java code copied from the implementation, complexity, limitations, the commands to type, a 30-second explanation and viva questions.
 - **Longer notes on the seven sky concepts:** [docs/dsa/](docs/dsa/).
 - **The inspector and every command:** [INSPECTOR.md](INSPECTOR.md).
 
-The test runner executes 115 tests: 36 in `LucidTests`, 25 in `UniverseTests`, 26 in `ForestTests` and 28 in `VoidTests` (`test.bat`). The `stats` command shows live measured values for the running dream.
+The test runner executes 124 tests: 36 in `LucidTests`, 29 in `UniverseTests`, 28 in `ForestTests` and 31 in `VoidTests` (`test.bat`). The `stats` command shows live measured values for the running dream.
 
 ## Implemented concepts
 

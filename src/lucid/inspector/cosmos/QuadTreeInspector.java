@@ -3,6 +3,8 @@ package lucid.inspector.cosmos;
 import java.util.List;
 import java.util.Locale;
 import lucid.algorithms.BarnesHut;
+import lucid.algorithms.Gravity;
+import lucid.engine.Simulation;
 import lucid.inspector.Concept;
 import lucid.inspector.ConceptInspector;
 import lucid.inspector.Lab;
@@ -35,6 +37,12 @@ public final class QuadTreeInspector implements ConceptInspector {
     private final CosmicVoid world;
     private final BuildLab lab = new BuildLab();
     private boolean labOn;
+    /**
+     * Set by {@link #explain}, read by the next {@link #annotate}: while the
+     * explanation box is open the overview label points at the selected body
+     * (the element the box explains) instead of at a dividing point.
+     */
+    private boolean explaining;
 
     public QuadTreeInspector(CosmicVoid world) {
         this.world = world;
@@ -64,6 +72,15 @@ public final class QuadTreeInspector implements ConceptInspector {
         int sx = col(selected.x);
         int sy = row(selected.y);
 
+        boolean explained = explaining;
+        explaining = false;
+        if (!focused && explained && !labOn && onScreen(sx, sy)) {
+            // The explanation box is about the selected body, so the label points at it.
+            o.mark(sx - 1, sy, '[', Palette.UI_HILITE);
+            o.mark(sx + 1, sy, ']', Palette.UI_HILITE);
+            o.label(Concept.QUADTREE, sx, sy, "QUADTREE  " + selected.label());
+            return;
+        }
         if (!focused) {
             // In the overview, point at a real dividing point of the tree rather than at a body.
             int[] at = visibleSplit(tree);
@@ -250,6 +267,135 @@ public final class QuadTreeInspector implements ConceptInspector {
     }
 
     @Override
+    public boolean explain(List<String> lines) {
+        explaining = true;
+        if (labOn) {
+            return explainLab(lines);
+        }
+        GravitySim sim = world.sim;
+        QuadTree tree = sim.tree;
+        BarnesHut bh = sim.barnesHut;
+        Body b = world.selected();
+        if (!onScreen(col(b.x), row(b.y))) {
+            return false;
+        }
+        int others = sim.size() - 1;
+        if (sim.method == GravitySim.Method.DIRECT) {
+            lines.add("#QUADTREE  ->  " + b.label() + ": not used for forces");
+            lines.add(String.format(Locale.ROOT, "Direct mode: the tree is still rebuilt each step (%d nodes) so it "
+                + "can be drawn, but no force reads it.", tree.nodeCount()));
+            lines.add(String.format(Locale.ROOT, "%s's pull sums all %d other bodies one by one; the whole step "
+                + "costs n(n-1) = %d.", b.label(), others, sim.lastInteractions));
+            whyItMoves(lines, b);
+            lines.add("~'gravity bh' puts the tree back to work.");
+            return true;
+        }
+        if (bh.traceBody() != b.index) {
+            return false; // the trace is recorded on the next force evaluation
+        }
+        long interactions = bh.traceInteractions();
+        long outside = interactions - bh.acceptedCount() - bh.directCount();
+        lines.add("#QUADTREE + BARNES-HUT  ->  " + b.label() + " (" + b.kind.label + ")");
+        lines.add(String.format(Locale.ROOT, "Rebuilt this step: %d bodies, %d nodes, depth %d.", tree.bodyCount(),
+            tree.nodeCount(), tree.depth()));
+        lines.add(String.format(Locale.ROOT, "%s's walk: %d far squares used whole, as one mass (shaded), %d "
+            + "opened, %d bod%s added singly (amber)%s: %d interactions, not %d.", b.label(), bh.acceptedCount(),
+            bh.openedCount(), bh.directCount(), bh.directCount() == 1 ? "y" : "ies",
+            outside > 0 ? ", " + outside + " outside the root" : "", interactions, others));
+        whyItMoves(lines, b);
+        lines.add(String.format(Locale.ROOT, "~theta %.2f: used whole if size/distance < %.2f", bh.theta, bh.theta));
+        return true;
+    }
+
+    /**
+     * Why the body moves the way it does: its stored acceleration (from the
+     * force evaluation just made), the share of it that is the hole's, and
+     * its speed against the circular speed at its distance. Reads only.
+     */
+    private void whyItMoves(List<String> lines, Body b) {
+        Body hole = world.hole;
+        double a = Math.hypot(b.ax, b.ay);
+        double eps2 = world.sim.softening * world.sim.softening;
+        if (b == hole) {
+            lines.add(String.format(Locale.ROOT, "Why it barely moves: it is the heaviest body (mass %.0f); "
+                + "everything else pulls it only %.3f u/s², so its speed is %.2f u/s.", b.mass, a, b.speed()));
+            return;
+        }
+        double rx = hole.x - b.x;
+        double ry = hole.y - b.y;
+        double r = Math.hypot(rx, ry);
+        double holePull = world.sim.g * hole.mass * r / Math.pow(r * r + eps2, 1.5);
+        double angle = a > 0 && r > 0
+            ? Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, (b.ax * rx + b.ay * ry) / (a * r))))) : 0;
+        double v = Math.hypot(b.vx - hole.vx, b.vy - hole.vy);
+        double circular = Gravity.circularSpeed(world.sim.g, hole.mass, r, eps2);
+        double escape = Gravity.escapeSpeed(world.sim.g, hole.mass, r, eps2);
+        String orbit;
+        if (v >= escape) {
+            orbit = String.format(Locale.ROOT, "above the %.1f escape speed, so it will leave", escape);
+        } else if (Math.abs(v - circular) < 0.03 * circular) {
+            orbit = String.format(Locale.ROOT, "a circle here needs %.1f, so it nearly circles", circular);
+        } else {
+            orbit = String.format(Locale.ROOT, "a circle here needs %.1f, so its orbit is an ellipse", circular);
+        }
+        Body core = b.coreId >= 0 ? world.sim.byId.get(b.coreId) : null;
+        String corePart = "";
+        if (core != null) {
+            double cd = Math.hypot(core.x - b.x, core.y - b.y);
+            corePart = String.format(Locale.ROOT, ", its core %s (mass %.0f, %.1f away) %.2f", core.label(),
+                core.mass, cd, world.sim.g * core.mass * cd / Math.pow(cd * cd + eps2, 1.5));
+        }
+        lines.add(String.format(Locale.ROOT, "Why it moves: the pull sums to %.2f u/s², %.0f° off the hole's "
+            + "direction; the hole alone (mass %.0f, %.0f away) gives %.2f%s.", a, angle, hole.mass, r, holePull,
+            corePart));
+        lines.add(String.format(Locale.ROOT, "Leapfrog turns it into velocity, then position, every 1/%.0f s. "
+            + "Speed %.1f; %s.", 1 / Simulation.DT, v, orbit));
+    }
+
+    /** The leaf of the tree whose square holds the point, or null if the point is outside the root. */
+    private static QuadTree.Node leafOf(QuadTree tree, double x, double y) {
+        QuadTree.Node node = tree.root();
+        if (node == null || !node.contains(x, y)) {
+            return null;
+        }
+        while (node.internal) {
+            QuadTree.Node child = node.child(QuadTree.quadrantOf(node, x, y));
+            if (child == null) {
+                break;
+            }
+            node = child;
+        }
+        return node;
+    }
+
+    /** The laboratory's label points at the body it inserted last; explain that insertion. */
+    private boolean explainLab(List<String> lines) {
+        if (lab.inserted() == 0) {
+            return false;
+        }
+        int[] at = lab.lastCell();
+        if (!onScreen(at[0], at[1])) {
+            return false;
+        }
+        int i = lab.inserted() - 1;
+        QuadTree.Node leaf = leafOf(lab.tree, lab.set[0][i], lab.set[1][i]);
+        lines.add("#QUADTREE LAB  ->  B" + lab.ids[i] + ", just inserted");
+        lines.add(String.format(Locale.ROOT, "A private copy of the %d bodies is inserted one per step; %d are in "
+            + "and the tree has %d nodes, depth %d.", lab.total(), lab.inserted(), lab.tree.nodeCount(),
+            lab.tree.depth()));
+        lines.add(String.format(Locale.ROOT, "Inserting B%d walked down %d nodes from the root and split %d "
+            + "square%s.", lab.ids[i], lab.lastVisits, lab.lastSplits, lab.lastSplits == 1 ? "" : "s"));
+        if (leaf != null) {
+            lines.add(String.format(Locale.ROOT, "It now sits in a leaf %.1f units wide at depth %d.", leaf.size(),
+                leaf.depth));
+        }
+        lines.add("Why squares appear: a leaf holds one body. When a second lands in it, the leaf splits into "
+            + "four and both bodies move down a level, until they are apart.");
+        lines.add("~The dream's own tree is untouched.");
+        return true;
+    }
+
+    @Override
     public String next() {
         Body b = world.selectNextTracked();
         return b == null ? "there are no tracked bodies" : "selected " + b.label() + " (" + b.kind.label + ")";
@@ -272,11 +418,11 @@ public final class QuadTreeInspector implements ConceptInspector {
      */
     private final class BuildLab implements Lab {
         final QuadTree tree = new QuadTree();
-        private double[][] set = new double[3][0];
-        private int[] ids = new int[0];
+        double[][] set = new double[3][0];
+        int[] ids = new int[0];
         private int next;
-        private long lastVisits;
-        private long lastSplits;
+        long lastVisits;
+        long lastSplits;
 
         @Override
         public void reset() {

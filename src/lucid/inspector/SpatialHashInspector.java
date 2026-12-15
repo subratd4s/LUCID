@@ -117,6 +117,37 @@ public final class SpatialHashInspector implements ConceptInspector {
     }
 
     @Override
+    public boolean explain(List<String> lines) {
+        Flock flock = world.flock;
+        SpatialHash hash = flock.hash;
+        Bird b = flock.selectedBird();
+        double r = flock.params.perception;
+        int cx = hash.cellOf(b.position.x);
+        int cy = hash.cellOf(b.position.y);
+        int qx0 = hash.cellOf(b.position.x - r);
+        int qx1 = hash.cellOf(b.position.x + r);
+        int qy0 = hash.cellOf(b.position.y - r);
+        int qy1 = hash.cellOf(b.position.y + r);
+        int cells = (qx1 - qx0 + 1) * (qy1 - qy0 + 1);
+        int stored = 0;
+        for (int y = qy0; y <= qy1; y++) {
+            for (int x = qx0; x <= qx1; x++) {
+                stored += hash.countInCell(x, y);
+            }
+        }
+        lines.add("#SPATIAL HASH  ->  bird #" + b.id + "'s cell");
+        lines.add(String.format("The bird at (%.1f, %.1f) is stored under key (%d, %d) = position / %.1f, "
+            + "in bucket %d of %d.", b.position.x, b.position.y, cx, cy, hash.cellSize(), hash.bucketIndex(cx, cy),
+            hash.bucketCount()));
+        lines.add("To find its neighbours it does not test all " + (flock.size() - 1) + " other birds: it reads only "
+            + "the " + cells + " cells its perception circle overlaps (shaded), which hold " + stored
+            + " birds, then keeps the " + b.neighbourCount + " that are really within " + r + " units.");
+        lines.add("Those neighbours are what Boids steers it by, so the hash decides which birds can influence it.");
+        lines.add("~The table is cleared and refilled from every bird's position each step: O(n).");
+        return true;
+    }
+
+    @Override
     public String next() {
         Flock flock = world.flock;
         flock.select(flock.selectedIndex() + 1);

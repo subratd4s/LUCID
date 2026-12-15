@@ -31,6 +31,11 @@ public final class Inspector {
     private Concept focus;
     private boolean panelOnLeft;
 
+    // Explanation box: the concept whose labelled element is being explained, live.
+    private Concept explained;
+    private final List<String> explainLines = new ArrayList<>();
+    private boolean explainOk;
+
     private boolean helpVisible;
     private List<String> helpLines = new ArrayList<>();
     private boolean statsVisible;
@@ -55,6 +60,9 @@ public final class Inspector {
         active.removeIf(c -> find(c) == null);
         if (focus != null && find(focus) == null) {
             focus = null;
+        }
+        if (explained != null && find(explained) == null) {
+            explained = null;
         }
         lastPlacement.clear();
     }
@@ -104,6 +112,7 @@ public final class Inspector {
         labOff();
         active.clear();
         focus = null;
+        explained = null;
         return "immersive mode";
     }
 
@@ -271,9 +280,67 @@ public final class Inspector {
         }
     }
 
+    // ------------------------------------------------------------- explanations
+
+    /** The number shown on a concept's label in this dream (1-based), or 0 if the dream does not have it. */
+    public int numberOf(Concept c) {
+        for (int i = 0; i < inspectors.size(); i++) {
+            if (inspectors.get(i).concept() == c) {
+                return i + 1;
+            }
+        }
+        return 0;
+    }
+
+    public Concept explained() {
+        return explained;
+    }
+
+    /** True if the last drawn explanation came from live data (false: the element could not be explained). */
+    public boolean explanationAvailable() {
+        return explainOk;
+    }
+
+    /** The lines of the explanation box as last drawn (before wrapping). */
+    public List<String> explanation() {
+        return explainLines;
+    }
+
+    /** Opens (or, if it is already open, closes) the live explanation of label number n. */
+    public String explainNumber(int n) {
+        if (n < 1 || n > inspectors.size()) {
+            return inspectors.isEmpty() ? "this dream has no labels"
+                : "no label " + n + " here - this dream's labels are 1 to " + inspectors.size()
+                    + " ('inspect' shows them)";
+        }
+        Concept c = inspectors.get(n - 1).concept();
+        if (c == explained) {
+            return explainOff();
+        }
+        return explain(c);
+    }
+
+    /** Opens the live explanation box for the element a concept's label points at. */
+    public String explain(Concept c) {
+        if (find(c) == null) {
+            return c.command + " is not used by this dream - see " + c.home;
+        }
+        active.add(c);
+        explained = c;
+        return "explaining " + numberOf(c) + " " + c.label.toLowerCase()
+            + " live - 'next' picks another element, type " + numberOf(c) + " again to close";
+    }
+
+    public String explainOff() {
+        boolean was = explained != null;
+        explained = null;
+        return was ? "explanation closed" : "no explanation is open";
+    }
+
     /** Forwards "next" to the focused concept (for example: follow the next bird). */
     public String next() {
-        ConceptInspector i = focus == null ? null : find(focus);
+        Concept target = focus != null ? focus : explained;
+        ConceptInspector i = target == null ? null : find(target);
         String message = i == null ? null : i.next();
         return message != null ? message : "nothing to select here - focus a concept with 'inspect <name>' first";
     }
@@ -317,6 +384,9 @@ public final class Inspector {
         }
         Overlay overlay = new Overlay(ui);
         occupied.clear();
+        if (explained != null && !active.contains(explained)) {
+            explained = null; // its concept was hidden, so there is no label to explain
+        }
 
         // 1. Each active concept draws its highlights and requests a label.
         Overlay.Label focusLabel = null;
@@ -325,7 +395,8 @@ public final class Inspector {
                 continue;
             }
             int before = overlay.labels.size();
-            i.annotate(overlay, i.concept() == focus);
+            // An explained concept is drawn in full detail too: its box refers to those highlights.
+            i.annotate(overlay, i.concept() == focus || i.concept() == explained);
             if (i.concept() == focus && overlay.labels.size() > before) {
                 focusLabel = overlay.labels.get(before);
             }
@@ -366,15 +437,118 @@ public final class Inspector {
                 helpLines, 60));
         }
 
-        // 3. Labels: the focused one first, so it gets the best position.
-        if (focusLabel != null) {
+        // 3. Labels: the explained one first, then the focused one, so they get the best positions.
+        Overlay.Label explainLabel = null;
+        if (explained != null) {
+            for (Overlay.Label label : overlay.labels) {
+                if (label.concept == explained) {
+                    explainLabel = label;
+                    break;
+                }
+            }
+        }
+        if (explainLabel != null) {
+            place(ui, explainLabel);
+        }
+        // The explanation box comes next, so the remaining labels are placed around it instead of under it.
+        if (explained != null) {
+            drawExplanation(ui, explainLabel);
+        }
+        if (focusLabel != null && focusLabel != explainLabel) {
             place(ui, focusLabel);
         }
         for (Overlay.Label label : overlay.labels) {
-            if (label != focusLabel) {
+            if (label != focusLabel && label != explainLabel) {
                 place(ui, label);
             }
         }
+    }
+
+    private static final int EXPLAIN_WIDTH = 50;
+
+    /** Draws the live explanation of the explained concept's element next to that element. */
+    private void drawExplanation(Layer ui, Overlay.Label anchor) {
+        ConceptInspector i = find(explained);
+        explainLines.clear();
+        explainOk = i != null && i.explain(explainLines);
+        if (!explainOk) {
+            explainLines.clear();
+            explainLines.add("#" + numberOf(explained) + " " + explained.label);
+            explainLines.add("Nothing to explain at this moment: the element this label points at is not on screen.");
+            explainLines.add("~Wait a moment or type 'next'.");
+        }
+        List<String> wrapped = wrap(explainLines, EXPLAIN_WIDTH - 4);
+        int w = Math.min(ui.width, panelWidth(wrapped, EXPLAIN_WIDTH));
+        int h = Math.min(ui.height, wrapped.size() + 2);
+        int ax = anchor == null ? ui.width / 2 : anchor.x;
+        int ay = anchor == null ? ui.height / 2 : anchor.y;
+
+        // Try beside the element (right, then left), then below and above; keep the first free spot.
+        int[][] spots = {
+            {ax + 4, ay - h / 2}, {ax - 4 - w, ay - h / 2},
+            {ax - w / 2, ay + 3}, {ax - w / 2, ay - 3 - h},
+            {ax + 4, 1}, {ax - 4 - w, 1}, {ax + 4, ui.height - h}, {ax - 4 - w, ui.height - h}
+        };
+        int[] chosen = null;
+        for (int[] s : spots) {
+            int x = Math.max(0, Math.min(ui.width - w, s[0]));
+            int y = Math.max(0, Math.min(ui.height - h, s[1]));
+            int[] rect = {x, y, x + w - 1, y + h - 1};
+            boolean coversElement = ax >= rect[0] - 1 && ax <= rect[2] + 1 && ay >= rect[1] - 1 && ay <= rect[3] + 1;
+            if (!coversElement && !collides(rect)) {
+                chosen = rect;
+                break;
+            }
+        }
+        if (chosen == null) {
+            // Everything is crowded: take the side with more room and draw over the other overlays.
+            int x = ax < ui.width / 2 ? ui.width - w : 0;
+            int y = Math.max(0, Math.min(ui.height - h, ay - h / 2));
+            chosen = new int[] {x, y, x + w - 1, y + h - 1};
+        }
+
+        if (anchor != null) {
+            // A dotted leader from the element to the box, and a bright bracket around the element.
+            int ex = ax < chosen[0] ? chosen[0] : (ax > chosen[2] ? chosen[2] : ax);
+            int ey = ay < chosen[1] ? chosen[1] : (ay > chosen[3] ? chosen[3] : ay);
+            new Overlay(ui).link(ax, ay, ex, ey, '·', Palette.UI_HILITE);
+            ui.put(ax - 1, ay, '[', Palette.UI_HILITE);
+            ui.put(ax + 1, ay, ']', Palette.UI_HILITE);
+        }
+        int[] rect = drawPanel(ui, chosen[0], chosen[1], wrapped, EXPLAIN_WIDTH, Palette.UI_HILITE);
+        occupied.add(rect);
+    }
+
+    /** Word-wraps lines to the given width, keeping each line's '#' or '~' style on its continuation lines. */
+    static List<String> wrap(List<String> lines, int width) {
+        List<String> out = new ArrayList<>();
+        for (String line : lines) {
+            String prefix = line.startsWith("#") || line.startsWith("~") ? line.substring(0, 1) : "";
+            String body = line.substring(prefix.length());
+            if (body.length() <= width) {
+                out.add(line);
+                continue;
+            }
+            String indent = "";
+            int lead = 0;
+            while (lead < body.length() && body.charAt(lead) == ' ') {
+                lead++;
+            }
+            indent = body.substring(0, lead);
+            while (body.length() > width) {
+                int cut = body.lastIndexOf(' ', width);
+                if (cut <= indent.length()) {
+                    cut = width;
+                }
+                out.add(prefix + body.substring(0, cut));
+                body = indent + body.substring(cut).trim();
+                if (prefix.isEmpty() && (body.startsWith("#") || body.startsWith("~"))) {
+                    body = " " + body; // a continuation must not be read as a heading or a note
+                }
+            }
+            out.add(prefix + body);
+        }
+        return out;
     }
 
     /**
@@ -386,7 +560,8 @@ public final class Inspector {
         if (!ui.inBounds(label.x, label.y)) {
             return;
         }
-        String text = "[" + label.text + "]";
+        int number = numberOf(label.concept);
+        String text = "[" + (number > 0 ? number + " " : "") + label.text + "]";
         int len = text.length();
         Integer previous = lastPlacement.get(label.concept);
         for (int attempt = -1; attempt < 8; attempt++) {
@@ -440,11 +615,14 @@ public final class Inspector {
 
     /** Draws a bordered, opaque text panel and returns the rectangle it covers. */
     private static int[] drawPanel(Layer ui, int x, int y, List<String> lines, int maxWidth) {
+        return drawPanel(ui, x, y, lines, maxWidth, Palette.UI_BORDER);
+    }
+
+    private static int[] drawPanel(Layer ui, int x, int y, List<String> lines, int maxWidth, int border) {
         int w = Math.min(panelWidth(lines, maxWidth), ui.width);
         int rows = Math.min(lines.size(), Math.max(1, ui.height - y - 2));
         int h = rows + 2;
         x = Math.max(0, Math.min(ui.width - w, x));
-        int border = Palette.UI_BORDER;
         int bg = Palette.UI_BG;
         for (int i = 0; i < w; i++) {
             ui.put(x + i, y, i == 0 ? '╭' : (i == w - 1 ? '╮' : '─'), border, bg);

@@ -732,6 +732,11 @@ public final class CosmicVoidPainter {
         return cellRadius[row][col];
     }
 
+    /** Brightness at which a cell holding no body is still filled in from its neighbours' glow (read-only). */
+    public static float fillLevel() {
+        return FILL_LEVEL;
+    }
+
     public boolean holeCovers(int row, int col) {
         return holeMask[row][col];
     }

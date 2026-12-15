@@ -182,6 +182,80 @@ public final class TreeRecursionInspector implements ConceptInspector {
         return n;
     }
 
+    /** Which base case ended the call that made a childless node, checked in the order grow() checks them. */
+    private static String baseCase(RecursiveTree tree, BranchNode n) {
+        if (n.depth >= tree.shape.maxDepth) {
+            return "depth limit " + tree.shape.maxDepth;
+        }
+        if (n.length * tree.shape.lengthRatio < RecursiveTree.minLength()) {
+            return "children would be too short";
+        }
+        if (n.thickness < tree.shape.minThickness) {
+            return "branch too thin";
+        }
+        return "the seed's early stop";
+    }
+
+    @Override
+    public boolean explain(List<String> lines) {
+        ForestTree t = tree();
+        RecursiveTree tree = t.tree;
+        String name = "tree " + (world.standing.indexOf(t) + 1) + " (" + t.species() + ")";
+        if (labOn && labTree != null) {
+            lines.add("#RECURSION  ->  " + name + ", call " + revealed);
+            if (revealed == 0) {
+                lines.add("No call replayed yet. 'lab step' replays the grow() calls in the order they ran when"
+                    + " the tree was generated.");
+                return true;
+            }
+            BranchNode n = tree.nodes.get(revealed - 1);
+            lines.add("Call " + revealed + " of " + tree.recursiveCalls + ", grow(depth " + n.depth + "), created node "
+                + n.index + (n.parent == null ? ", the trunk." : " as a child of node " + n.parent.index + "."));
+            lines.add("The call stack is " + (n.depth + 1) + " frames deep: this call plus the " + n.depth
+                + " ancestor calls still waiting for their children to return.");
+            lines.add(n.isLeaf() ? "A base case (" + baseCase(tree, n) + "): it returns without calling itself."
+                : "Not a base case: it calls grow() " + n.children.size() + " times, at depth " + (n.depth + 1) + ".");
+            lines.add("~Pre-order: a node always appears before its children.");
+            return true;
+        }
+        int d = Math.min(tree.maxDepth, shownDepth(tree));
+        int atDepth = 0;
+        int stopped = 0;
+        int byLimit = 0;
+        int parents = 0;
+        for (BranchNode n : tree.nodes) {
+            if (n.depth == d) {
+                atDepth++;
+                if (n.isLeaf()) {
+                    stopped++;
+                    if (n.depth >= tree.shape.maxDepth) {
+                        byLimit++;
+                    }
+                }
+            } else if (n.depth == d - 1 && !n.isLeaf()) {
+                parents++;
+            }
+        }
+        lines.add("#RECURSION  ->  " + name);
+        lines.add("grow() built it once, at generation: " + tree.recursiveCalls + " calls, one BranchNode each. A"
+            + " call that is not a base case calls itself " + tree.shape.minChildren + "-" + tree.shape.maxChildren
+            + " times, one level deeper.");
+        if (shownDepth(tree) > tree.maxDepth) {
+            lines.add("The overlay climbs one depth per 1.4 s and now shows all " + tree.nodeCount()
+                + " nodes; next it restarts at the trunk. Deepest level " + d + ": " + atDepth + " nodes.");
+        } else {
+            lines.add("The overlay climbs one depth per 1.4 s and is at depth " + d + ": " + (d == 0
+                ? "the first call, which made the trunk." : atDepth + " nodes, made by the " + parents
+                    + " depth-" + (d - 1) + " calls that branched."));
+        }
+        String stops = stopped == 0 ? "None of them was a base case. "
+            : stopped + " of the " + atDepth + " were base cases and returned at once"
+                + (byLimit > 0 ? " (" + byLimit + " at the depth limit)" : "") + ". ";
+        lines.add((d == 0 ? "" : stops) + "The deepest call stack held " + (tree.maxDepth + 1) + " frames.");
+        lines.add("~'lab' replays it call by call.");
+        return true;
+    }
+
     @Override
     public String next() {
         world.selectedTree = (world.selectedTree + 1) % world.standing.size();

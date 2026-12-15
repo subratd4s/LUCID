@@ -37,12 +37,12 @@
 | 4 Dream network | Adjacency-list graph with a sealed edge, BFS routes, DFS order, history stack, preserved world state, transitions. |
 | 5 Unified inspector | Annotation, detail and laboratory levels; labs for the priority queue, recursion (sky and forest), BFS, DFS, flood fill, the dream graph and the quadtree. |
 | 6 Presentation system | `presentation` walk, `show`, `demo`, `lab`, quality presets, `--run`, `docs/presentation/`. |
-| 7 Verification | 115 tests, headless runs of every dream and preset, real terminal runs, colour snapshots. |
+| 7 Verification | 124 tests, headless runs of every dream and preset, real terminal runs, colour snapshots. |
 
 ### What was verified in Phase 02
 
 - Clean compile with `-Xlint:all`.
-- `test.bat`: 115 of 115 (36 engine and sky, 25 universe, 26 forest, 28 void).
+- `test.bat`: 124 of 124 (36 engine and sky, 29 universe, 28 forest, 31 void).
 - Headless runs of each dream at 120x30 for 900 steps at balanced quality and 600 steps at low and high.
 - Extended headless runs in the tests (6000 steps per dream) with bounded populations.
 - Real terminal, 120x30: sky with travel to the forest, forest with the overview, void, void at high quality with the quadtree inspector. Each ran 8 to 9 seconds at 30.0 fps and returned to the shell prompt.

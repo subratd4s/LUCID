@@ -219,6 +219,71 @@ public final class DfsInspector implements ConceptInspector {
     }
 
     @Override
+    public boolean explain(List<String> lines) {
+        Creature c = world.selected();
+        NavGrid g = world.grid;
+        NavGrid lattice = world.lattice;
+        if (labOn && labStarted) {
+            // In the laboratory the label points at the lab search's top cell, so that is what is explained.
+            int cur = labDfs.current() >= 0 ? labDfs.current() : labDfs.lastVisited();
+            lines.add("#STACK + DFS  ->  lab cell grid" + ForestInspectors.cellName(g, cur));
+            lines.add("The laboratory runs its own GridDfs over every floor cell from creature " + c.id
+                + "'s cell; the creature is not affected.");
+            lines.add(labDfs.finished() ? "The stack is empty: all " + labDfs.visitedCount()
+                + " connected cells were visited, each exactly once."
+                : (lastResult == GridDfs.ADVANCE ? "Just pushed: the cell below it on the stack still had an"
+                    + " unvisited neighbour (tried up, right, down, left)."
+                    : "On top again: the cell above it was a dead end and was popped."));
+            lines.add("~Depth " + labDfs.stack().size() + ", " + labDfs.visitedCount() + " visited, "
+                + labDfs.advances() + " pushes, " + labDfs.backtracks() + " pops.");
+            return true;
+        }
+        GridDfs dfs = c.dfs;
+        int top = dfs.current();
+        if (top < 0 || world.latticeCell[top] < 0) {
+            lines.add("#STACK + DFS  ->  creature #" + c.id + " (" + c.state.word + ")");
+            lines.add(dfs.startCell() < 0 ? "Its waypoint stack is empty: it has not explored yet."
+                : "Its waypoint stack is empty: this round of DFS visited all " + dfs.visitedCount()
+                    + " waypoints it could reach.");
+            lines.add("When it next explores, it pushes the nearest waypoint (an unvisited one first) and the"
+                + " search starts again.");
+            lines.add("~Round " + (c.explorationRounds + 1) + ", " + dfs.advances() + " pushes, " + dfs.backtracks()
+                + " pops so far.");
+            return true;
+        }
+        int cell = world.latticeCell[top];
+        lines.add("#STACK + DFS  ->  waypoint (" + lattice.colOf(top) + "," + lattice.rowOf(top) + ")");
+        lines.add("Creature " + c.id + " explores a " + lattice.cols + " x " + lattice.rows + " lattice of"
+            + " waypoints, one open cell per " + world.latticeStepCols + " x " + world.latticeStepRows
+            + " block. This one, " + ForestInspectors.cellName(g, cell) + ", is on top of its stack.");
+        // After a push the top is the newest visited waypoint; after a pop it is an older one.
+        lines.add(dfs.stack().size() == 1 && top == dfs.lastVisited()
+            ? "It is the bottom of the stack: the waypoint this round of the search started from."
+            : top == dfs.lastVisited()
+            ? "Last step was a push: the waypoint below had an unvisited neighbour, so this one was marked"
+                + " visited and pushed."
+            : "Last step was a pop: the waypoint above was a dead end, so it came off and this one is on top"
+                + " again. The creature retraces its trail.");
+        boolean standingHere = c.cell == cell && !c.moving();
+        if (c.state == Creature.State.EXPLORE && !standingHere && c.goalCell == cell && c.pathLength > 1) {
+            int left = BfsInspector.cellsLeft(c);
+            lines.add("Why it moves: it walks here on a BFS route, " + left + (left == 1 ? " cell" : " cells")
+                + " to go; on arrival DFS pushes or pops again.");
+        } else if (c.state == Creature.State.EXPLORE && standingHere) {
+            lines.add("It stands on it now; its next decision pushes a new waypoint or pops back.");
+        } else if (c.state == Creature.State.EXPLORE) {
+            lines.add("It is not walking here at this instant; its next decision routes it here.");
+        } else {
+            lines.add("Paused while it is " + c.state.word + ": the stack keeps its place, and exploring resumes"
+                + " by walking back here.");
+        }
+        lines.add("~Depth " + dfs.stack().size() + " (deepest " + dfs.stack().deepest() + "), "
+            + dfs.visitedCount() + " of " + lattice.walkableCount() + " waypoints visited in round "
+            + (c.explorationRounds + 1) + ".");
+        return true;
+    }
+
+    @Override
     public String next() {
         world.selectedCreature = (world.selectedCreature + 1) % world.creatures.length;
         if (labOn) {

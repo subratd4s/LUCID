@@ -1,6 +1,7 @@
 package lucid.inspector.forest;
 
 import java.util.List;
+import java.util.Locale;
 import lucid.algorithms.FloodFill;
 import lucid.inspector.Concept;
 import lucid.inspector.ConceptInspector;
@@ -8,6 +9,7 @@ import lucid.inspector.Lab;
 import lucid.inspector.Overlay;
 import lucid.rendering.Palette;
 import lucid.structures.IntQueue;
+import lucid.world.forest.Creature;
 import lucid.world.forest.ForestPalette;
 import lucid.world.forest.SilentForest;
 
@@ -183,6 +185,45 @@ public final class FloodFillInspector implements ConceptInspector {
         lines.add("~(queue frontier, 4 neighbours). Which");
         lines.add("~cells are water was decided before,");
         lines.add("~by terrain rules: river bed + basins.");
+    }
+
+    @Override
+    public boolean explain(List<String> lines) {
+        if (world.waters.isEmpty()) {
+            return false;
+        }
+        SilentForest.WaterBody body = world.waters.get(selected);
+        FloodFill.Region r = body.region;
+        lines.add("#FLOOD FILL  ->  the " + body.kind() + " (region " + (selected + 1) + " of " + world.waters.size()
+            + ")");
+        lines.add("At generation, flood fill queued seed S [" + r.seedRow + "][" + r.seedCol + "], then kept"
+            + " dequeuing a cell and queuing its unlabelled water neighbours (4 directions).");
+        lines.add("The queue emptied after " + r.size + " connected cells (rows " + r.minRow + "-" + r.maxRow
+            + ", cols " + r.minCol + "-" + r.maxCol + "); each got label " + r.id + " in waterRegion.");
+        if (body.river) {
+            lines.add("It reaches the back and front edges, so it is a river. Its cells never move: each frame the"
+                + " painter draws crests flowing toward you at about 1.4 rows/s.");
+        } else {
+            int heading = 0;
+            for (Creature c : world.creatures) {
+                if (c.state == Creature.State.SEEK && c.goalPoi >= 0 && c.goalPoi < world.pois.size()
+                    && world.pois.get(c.goalPoi).kind == SilentForest.Poi.POND
+                    && world.pois.get(c.goalPoi).index == selected) {
+                    heading++;
+                }
+            }
+            lines.add("It does not span back to front, so it is a pond: drawn still, with a glow and a ripple"
+                + " ring. " + (heading == 0 ? "No creature is heading to its shore now." : heading
+                    + (heading == 1 ? " creature is" : " creatures are") + " heading to its shore now."));
+        }
+        if (labOn && labFill != null && labFill.current() != null) {
+            lines.add("~Lab: a fresh FloodFill from S has filled " + labFill.current().size + " of " + r.size
+                + "; " + labFill.frontier().size() + " wait in its queue.");
+        } else {
+            lines.add(String.format(Locale.ROOT, "~The overlay replays the fill order: %d of %d cells, about %.0f"
+                + " a second, looping.", revealed(r), r.size, Math.max(8, r.size / 6.0)));
+        }
+        return true;
     }
 
     @Override

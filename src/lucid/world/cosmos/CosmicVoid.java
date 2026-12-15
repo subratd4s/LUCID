@@ -70,6 +70,8 @@ public final class CosmicVoid implements DreamWorld {
     public static final double SOFTENING = 1.5;
     /** A cluster star farther than this from its core no longer belongs to it. */
     public static final double STRIP_RADIUS = 16;
+    /** A cluster star looks its core up in the id map once every this many steps. */
+    public static final int MEMBERSHIP_EVERY = 8;
     public static final int TRAIL_CAPACITY = 96;
     /** A tracked body records its position every this many steps. */
     public static final int TRAIL_EVERY = 2;
@@ -563,7 +565,7 @@ public final class CosmicVoid implements DreamWorld {
         List<Body> bodies = sim.bodies;
         for (int i = 1; i < bodies.size(); i++) {
             Body b = bodies.get(i);
-            if (b.coreId < 0 || (b.id + steps) % 8 != 0) {
+            if (b.coreId < 0 || (b.id + steps) % MEMBERSHIP_EVERY != 0) {
                 continue;
             }
             Body core = sim.find(b.coreId);

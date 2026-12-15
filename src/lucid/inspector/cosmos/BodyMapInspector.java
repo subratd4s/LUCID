@@ -10,6 +10,7 @@ import lucid.rendering.Palette;
 import lucid.world.cosmos.Body;
 import lucid.world.cosmos.BodyKind;
 import lucid.world.cosmos.CosmicVoid;
+import lucid.world.cosmos.GravitySim;
 
 /**
  * Hash map. Shows the id -> body map at work: the selected id, what the
@@ -126,6 +127,57 @@ public final class BodyMapInspector implements ConceptInspector {
         lines.add("~get / put / remove: O(1) expected.");
         lines.add("~Used when only an id is known: the");
         lines.add("~selected body, a star finding its core.");
+    }
+
+    @Override
+    public boolean explain(List<String> lines) {
+        Map<Integer, Body> map = world.sim.byId;
+        Body selected = lookup();
+        if (selected == null) {
+            return false;
+        }
+        // Same choice as annotate(): the selected body, or the hole when the selected body is out of view.
+        Body body = selected;
+        boolean fallback = !onScreen(col(body), row(body));
+        if (fallback) {
+            body = world.hole;
+        }
+        lines.add("#HASH MAP  ->  byId.get(" + body.id + ") = " + body.label() + " (" + body.kind.label + ")");
+        if (fallback) {
+            lines.add("The selected " + selected.label() + " is out of view, so the label shows the hole, which "
+                + "is always in the map.");
+        }
+        lines.add(String.format(Locale.ROOT, "byId, a HashMap<Integer, Body> of %d entries, hashes the key %d "
+            + "(an Integer hashes to itself) to one bucket and checks only the keys there: no scan of the list.",
+            map.size(), body.id));
+        lines.add(String.format(Locale.ROOT, "It returns %s's live object: list index %d, mass %.2f, speed "
+            + "%.1f.", body.label(), body.index, body.mass, body.speed()));
+        if (body.kind == BodyKind.CORE) {
+            int members = 0;
+            for (Body b : world.sim.bodies) {
+                if (b.coreId == body.id) {
+                    members++;
+                }
+            }
+            lines.add(String.format(Locale.ROOT, "%d star%s hold only the id %d (dotted) and look it up every "
+                + "%d steps; one found over %.0f units away is stripped.", members, members == 1 ? "" : "s",
+                body.id, CosmicVoid.MEMBERSHIP_EVERY, CosmicVoid.STRIP_RADIUS));
+        } else if (body.coreId >= 0) {
+            Body core = map.get(body.coreId);
+            lines.add(core == null
+                ? "It holds only its core's id " + body.coreId + ", and that lookup now finds nothing: it will be "
+                    + "released into the disc."
+                : String.format(Locale.ROOT, "It holds only its core's id %d; every %d steps get(%d) finds the "
+                    + "core, now %.1f away. Past %.0f it is stripped.", body.coreId, CosmicVoid.MEMBERSHIP_EVERY,
+                    body.coreId, Math.hypot(body.x - core.x, body.y - core.y), CosmicVoid.STRIP_RADIUS));
+        } else if (body.id == world.sim.traceId && world.sim.method == GravitySim.Method.BARNES_HUT) {
+            lines.add("Each force evaluation looks " + body.id + " up to record its Barnes-Hut trace.");
+        }
+        lines.add("Why an id: list indices shift when captured bodies are removed; the id never does. "
+            + (body == world.hole ? "The hole itself is never removed."
+                : "If " + body.label() + " dies, remove(" + body.id + ") deletes it and get finds nothing."));
+        lines.add(String.format(Locale.ROOT, "~%d lookups so far. The map moves nothing.", world.sim.mapLookups));
+        return true;
     }
 
     @Override
