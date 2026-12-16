@@ -15,7 +15,7 @@ This file is the index.
 - **Longer notes on the seven sky concepts:** [docs/dsa/](docs/dsa/).
 - **The inspector and every command:** [INSPECTOR.md](INSPECTOR.md).
 
-The test runner executes 124 tests: 36 in `LucidTests`, 29 in `UniverseTests`, 28 in `ForestTests` and 31 in `VoidTests` (`test.bat`). The `stats` command shows live measured values for the running dream.
+The test runner executes 126 tests: 36 in `LucidTests`, 31 in `UniverseTests`, 28 in `ForestTests` and 31 in `VoidTests` (`test.bat`). The `stats` command shows live measured values for the running dream.
 
 ## Implemented concepts
 

@@ -2,7 +2,7 @@
 
 Every data structure and algorithm in LUCID: which dream it is in, what it does on screen, where the code is, and what to type to show it.
 
-Type commands at the `›` prompt and press **Enter**. Full detail for each concept is in [docs/presentation/](docs/presentation/README.md).
+Type commands at the `›` prompt and press **Enter**. Inside LUCID, `show commands` shows this cheat sheet page by page (Enter turns the page, any other command closes it; `commands 3` jumps to page 3). Full detail for each concept is in [docs/presentation/](docs/presentation/README.md).
 
 ---
 
@@ -172,6 +172,7 @@ Also `weather fog` and `weather clear`. In the void, `event rift` opens the seal
 | `seed 42` / `regenerate` / `reset` | Rebuild the universe |
 | `demo` (no word) | Back to the demonstration seed 829104 |
 | `help`, `help concepts`, `help lab`, `help world` | Help panels |
+| `show commands` (or `commands`, `cheatsheet`) | This cheat sheet inside LUCID, 6 pages; Enter turns the page |
 | `exit` | Quit |
 
 ### Presentation mode

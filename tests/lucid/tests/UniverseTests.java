@@ -1,9 +1,12 @@
 package lucid.tests;
 
+import java.util.List;
+
 import static lucid.tests.TestHarness.check;
 import static lucid.tests.TestHarness.equal;
 
 import lucid.engine.Config;
+import lucid.engine.CheatSheet;
 import lucid.engine.Engine;
 import lucid.engine.Presentation;
 import lucid.engine.Transition;
@@ -71,6 +74,8 @@ public final class UniverseTests {
         t.test("explain commands open, toggle and refuse correctly", UniverseTests::explainCommands);
         t.test("every concept of every dream explains its element live", UniverseTests::everyConceptExplains);
         t.test("an explanation follows 'next' to the new element", UniverseTests::explanationFollowsNext);
+        t.test("show commands pages through the DSA cheat sheet", UniverseTests::cheatSheetPages);
+        t.test("cheat sheet pages fit the panel and line up", UniverseTests::cheatSheetFits);
         t.test("quality presets change the workload, not the dream", UniverseTests::qualityPresets);
         t.test("new commands reject bad input with a message", UniverseTests::invalidCommands);
 
@@ -603,6 +608,55 @@ public final class UniverseTests {
             sb.append(e.frame().rowText(y, true)).append('\n');
         }
         return sb.toString();
+    }
+
+    private static void cheatSheetPages() {
+        Engine e = Engine.headless(829104, 120, 30, "forest");
+        long hash = e.simulation().world().stateHash();
+        check(e.command("show commands").contains("page 1 of " + CheatSheet.pages()), "show commands opens page 1");
+        e.renderFrame();
+        check(screen(e).contains("where each structure lives"), "page 1 on screen");
+        for (int i = 1; i < CheatSheet.pages(); i++) {
+            check(e.command("").contains("page " + (i + 1)), "Enter turns to page " + (i + 1));
+            e.renderFrame();
+            check(e.inspector().helpVisible(), "page " + (i + 1) + " visible");
+        }
+        check(screen(e).contains("presentation start"), "last page on screen");
+        equal("cheat sheet closed", e.command(""), "Enter on the last page closes");
+        check(!e.inspector().helpVisible(), "closed");
+        check(e.command("").isEmpty() || !e.inspector().helpVisible(), "a later Enter does not reopen it");
+
+        check(e.command("commands 3").contains("page 3"), "commands <n> jumps to a page");
+        check(e.command("inspect").startsWith("inspector"), "another command closes it and still runs");
+        check(!e.inspector().helpVisible(), "closed by another command");
+        check(e.command("help commands").contains("page 1"), "help commands");
+        check(e.command("cheatsheet").contains("page 1"), "cheatsheet");
+        check(e.command("commands 99").contains("pages 1 to"), "out of range page");
+        check(e.command("commands two").length() > 0, "a bad page number gets a message");
+        equal(hash, e.simulation().world().stateHash(), "the cheat sheet does not touch the dream");
+    }
+
+    private static void cheatSheetFits() {
+        for (int p = 0; p < CheatSheet.pages(); p++) {
+            List<String> lines = CheatSheet.page(p);
+            check(lines.size() <= 20, "page " + (p + 1) + " fits a 24-row terminal: " + lines.size());
+            for (String l : lines) {
+                String text = l.startsWith("#") || l.startsWith("~") ? l.substring(1) : l;
+                check(text.length() <= 56, "page " + (p + 1) + " line fits the panel: " + l);
+            }
+        }
+        // The overview's marks sit under the S, F and V columns.
+        List<String> first = CheatSheet.page(0);
+        String head = first.get(1).substring(1);
+        int[] cols = { head.indexOf('S'), head.indexOf('F'), head.indexOf('V') };
+        for (int i = 2; i < first.size() - 2; i++) {
+            String row = first.get(i);
+            for (int c = 0; c < row.length(); c++) {
+                if (row.charAt(c) == '*') {
+                    check(c == cols[0] || c == cols[1] || c == cols[2], "mark in a column: " + row);
+                }
+            }
+        }
     }
 
     private static void labelsAreNumbered() {

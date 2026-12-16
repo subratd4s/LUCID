@@ -70,7 +70,7 @@ A rift event in the void opens the sealed edge. Travelling pushes the dream you 
 
 ## Commands
 
-Type a command at the `›` prompt and press Enter. `help` shows this list inside LUCID; `help concepts`, `help lab`, `help world` and `help show` show the rest.
+Type a command at the `›` prompt and press Enter. `help` shows this list inside LUCID; `help concepts`, `help lab`, `help world` and `help show` show the rest, and `show commands` pages through the DSA cheat sheet (Enter turns the page).
 
 | Group | Command | Effect |
 |---|---|---|
@@ -125,7 +125,7 @@ Concepts: `matrix`, `particles`, `tree`, `recursion`, `boids`, `spatial`, `event
 Verified by running it:
 
 - `build.bat` compiles with `-Xlint:all` and no warnings.
-- `test.bat`: 124 tests pass (36 engine and sky, 29 universe, 28 forest, 31 void).
+- `test.bat`: 126 tests pass (36 engine and sky, 31 universe, 28 forest, 31 void).
 - Headless runs of each dream at 120x30 for 900 steps, at all three quality presets.
 - A real terminal (the Claude desktop app's terminal panel, 120x30): each dream and one transition held 30.0 fps and the terminal was restored on exit.
 - Colour snapshots of all three dreams, every inspector, the laboratories and a transition were looked at.

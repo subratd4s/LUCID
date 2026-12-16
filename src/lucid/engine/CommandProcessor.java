@@ -19,6 +19,8 @@ import lucid.world.Worlds;
  */
 public final class CommandProcessor {
     private final Engine engine;
+    /** Page of the cheat sheet on screen, or -1 when the help panel shows something else. */
+    private int sheetPage = -1;
 
     public CommandProcessor(Engine engine) {
         this.engine = engine;
@@ -48,6 +50,7 @@ public final class CommandProcessor {
         "stats                 measured telemetry",
         "",
         "#More:  help concepts | help lab | help world | help show",
+        "show commands         DSA cheat sheet, page by page",
         "exit                  leave LUCID");
 
     private static final List<String> HELP_LAB = Arrays.asList(
@@ -91,8 +94,15 @@ public final class CommandProcessor {
         Simulation sim = engine.simulation();
         Inspector inspector = engine.inspector();
 
+        if (!inspector.helpVisible()) {
+            sheetPage = -1;
+        }
         if (inspector.helpVisible()) {
             inspector.setHelp(false, HELP); // any input dismisses the help panel
+            if (sheetPage >= 0 && line.isEmpty()) {
+                return cheatSheet(inspector, sheetPage + 1); // Enter turns the cheat sheet's page
+            }
+            sheetPage = -1;
             if (line.isEmpty() || line.equalsIgnoreCase("help")) {
                 return "";
             }
@@ -127,7 +137,13 @@ public final class CommandProcessor {
                 case "i":
                     return inspect(inspector, arg);
                 case "show":
+                    if ("commands".equals(arg) || "cheatsheet".equals(arg)) {
+                        return cheatSheet(inspector, 0);
+                    }
                     return show(inspector, arg);
+                case "commands":
+                case "cheatsheet":
+                    return cheatSheet(inspector, pageArg(arg));
                 case "demo":
                     if (arg == null) {
                         engine.presentation().stop();
@@ -244,8 +260,31 @@ public final class CommandProcessor {
         return "";
     }
 
+    private static int pageArg(String arg) {
+        return arg == null ? 0 : Integer.parseInt(arg) - 1;
+    }
+
+    /** Opens page {@code index} (0-based) of the DSA cheat sheet, or closes it after the last page. */
+    private String cheatSheet(Inspector inspector, int index) {
+        int pages = CheatSheet.pages();
+        if (index >= pages && sheetPage >= 0) {
+            sheetPage = -1;
+            return "cheat sheet closed";
+        }
+        if (index < 0 || index >= pages) {
+            return "the cheat sheet has pages 1 to " + pages;
+        }
+        sheetPage = index;
+        inspector.setHelp(true, CheatSheet.page(index));
+        return "DSA cheat sheet, page " + (index + 1) + " of " + pages
+            + (index < pages - 1 ? " - Enter for the next page" : " - Enter closes");
+    }
+
     private String help(Inspector inspector, String topic) {
         List<String> lines = HELP;
+        if ("commands".equals(topic) || "cheatsheet".equals(topic)) {
+            return cheatSheet(inspector, 0);
+        }
         if (topic != null) {
             switch (topic) {
                 case "lab":
